@@ -1,11 +1,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {useLocale} from './locale'
-import {Minus,Plus,RotateCcw,X,ChevronLeft,ChevronRight,Play,Pause,ArrowLeft,ArrowRight} from 'lucide-react'
+import {Minus,Plus,RotateCcw,X,ChevronLeft,ChevronRight,Play,Pause,Images} from 'lucide-react'
+import RoomStrip from './room-strip'
 
 // Inverse-project the camera ray into a longitude and latitude on the panorama.
 function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
   const gl=canvas.getContext('webgl2',{alpha:false})
-  if(!gl)return null
+  if(!gl||image.naturalWidth>gl.getParameter(gl.MAX_TEXTURE_SIZE))return null
   const program=gl.createProgram()!
   function shader(type:number,source:string){
     const s=gl!.createShader(type)!
@@ -32,7 +33,13 @@ function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
       ray.yz=mat2(c,-s,s,c)*ray.yz;
       float u=(atan(ray.x,ray.z)+camera.x)/6.2831853+0.5;
       float v=0.5-asin(clamp(ray.y,-1.,1.))/3.14159265;
-      color=texture(photo,vec2(u,v));
+      vec2 uv=vec2(u,v);
+      vec2 texel=1./vec2(textureSize(photo,0));
+      vec3 rgb=texture(photo,uv).rgb;
+      vec3 around=(texture(photo,uv+vec2(texel.x,0.)).rgb+texture(photo,uv-vec2(texel.x,0.)).rgb+
+        texture(photo,uv+vec2(0.,texel.y)).rgb+texture(photo,uv-vec2(0.,texel.y)).rgb)*.25;
+      rgb+=clamp(.42*(rgb-around),vec3(-.042),vec3(.042));
+      color=vec4(mix(vec3(dot(rgb,vec3(.2126,.7152,.0722))),rgb,.91)*vec3(.985,1.,1.04),1.);
     }`)
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
@@ -45,11 +52,12 @@ function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
   return {
     draw(yaw:number,pitch:number,zoom:number){
-      const scale=Math.min(devicePixelRatio,1800/Math.max(innerWidth,innerHeight))
-      const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
+      const width=canvas.clientWidth,height=canvas.clientHeight
+      const scale=Math.min(devicePixelRatio,Math.sqrt(8300000/(width*height)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/Math.max(width,height))
+      const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale))
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
       gl.viewport(0,0,w,h)
-      const focal=Math.max(.43*w,.53*h)*zoom
+      const focal=Math.max(.57*w,.62*h)*zoom
       gl.uniform4f(location,yaw,pitch,w/(2*focal),h/(2*focal))
       gl.drawArrays(gl.TRIANGLES,0,3)
     },
@@ -57,7 +65,7 @@ function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
   }
 }
 
-export default function Panorama({src,title,close,rooms,index,switchRoom}:{src:string,title:string,close:()=>void,rooms:string[],index:number,switchRoom:(index:number)=>void}){
+export default function Panorama({src,title,level,photos,close,rooms,index,switchRoom}:{src:string,title:string,level:number,photos:()=>void,close:()=>void,rooms:string[],index:number,switchRoom:(index:number)=>void}){
   const modal=useRef<HTMLDialogElement>(null)
   const {t}=useLocale()
   const canvas=useRef<HTMLCanvasElement>(null)
@@ -92,7 +100,7 @@ export default function Panorama({src,title,close,rooms,index,switchRoom}:{src:s
     screen.hidden=false
     dialog.style.backgroundImage=''
     loaded(-1)
-    const startYaw=index===rooms.length-1||index===0?0:index%2?-1.32:-.75
+    const startYaw=src.startsWith('/api/')||index===rooms.length-1||index===0?0:src.endsWith('/studio-1.webp')?-2.98:index%2?-1.72:-2.02
     let yaw=startYaw,pitch=-.12,zoom=1,frame=0,disposed=false
     let gpu:ReturnType<typeof renderer>=null
     const photo=new Image()
@@ -139,7 +147,7 @@ export default function Panorama({src,title,close,rooms,index,switchRoom}:{src:s
     }
     let x=0,y=0
     function start(e:PointerEvent){
-      if(!e.isPrimary || (e.target as HTMLElement).closest('button,select'))return
+      if(!e.isPrimary || (e.target as HTMLElement).closest('button,.roomStrip,.panoHead,.panoTools'))return
       play(false)
       dialog.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY
     }
@@ -150,13 +158,15 @@ export default function Panorama({src,title,close,rooms,index,switchRoom}:{src:s
       x=e.clientX;y=e.clientY
     }
     const wheel=(e:WheelEvent)=>{e.preventDefault();play(false);change(0,0,Math.exp(-e.deltaY*.001))}
+    const observer=new ResizeObserver(resize)
+    observer.observe(screen)
     dialog.addEventListener('pointerdown',start)
     dialog.addEventListener('pointermove',move)
     dialog.addEventListener('wheel',wheel,{passive:false})
     dialog.addEventListener('keydown',key)
     window.addEventListener('resize',resize)
     return ()=>{
-      disposed=true;cancelAnimationFrame(frame);gpu?.dispose()
+      disposed=true;observer.disconnect();cancelAnimationFrame(frame);gpu?.dispose()
       dialog.removeEventListener('pointerdown',start)
       dialog.removeEventListener('pointermove',move)
       dialog.removeEventListener('wheel',wheel)
@@ -166,18 +176,13 @@ export default function Panorama({src,title,close,rooms,index,switchRoom}:{src:s
   },[src,index,rooms.length])
   return <dialog ref={modal} className="panorama" aria-label={title+' panoramic view'} onCancel={close}>
     <canvas ref={canvas}/>
-    <div className="panoTitle">{title} · 360°
-      <select aria-label="Panorama room" value={index} onKeyDown={e=>e.stopPropagation()} onChange={e=>{play(false);switchRoom(Number(e.target.value))}}>
-        {rooms.map((r,i)=><option key={i} value={i}>{r}</option>)}
-      </select>
+    <div className="panoHead">
+      <button className="photoMode" onClick={photos}><Images/>{t('Gallery')}</button>
+      <button className="walkToggle" disabled={ready!==index} aria-pressed={playing} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}{t(playing?'Pause':'Guided tour')}</button>
+      <button className="close" aria-label="Close panorama" onClick={close}><X/></button>
     </div>
-    <button className="close" aria-label="Close panorama" onClick={close}><X/></button>
+    <RoomStrip rooms={rooms} title={title} index={index} level={level} select={n=>{play(false);switchRoom(n)}}/>
     <div className="panoTools">
-      <div className="walkNav glass">
-        <button aria-label={t('Previous room')} onClick={()=>switchRoom((index+rooms.length-1)%rooms.length)}><ArrowLeft/></button>
-        <button disabled={ready!==index} aria-pressed={playing} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}{t(playing?'Pause':'Guided tour')}</button>
-        <button aria-label={t('Next room')} onClick={()=>switchRoom((index+1)%rooms.length)}><ArrowRight/></button>
-      </div>
       <p role="status">{index+1} / {rooms.length} · {t(playing&&ready===index?'Guided tour':message)}</p>
       <div className="glass" onClick={()=>play(false)}>
         <button aria-label="Look left" onClick={()=>adjust.current(-.45)}><ChevronLeft/></button>

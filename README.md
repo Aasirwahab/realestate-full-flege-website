@@ -79,7 +79,9 @@ Open /admin to access the workspace. The sample dashboard uses fictional records
 
 For first access, sign in at /?account=1 with the invited email address. Open /admin and choose **Send a new code** if needed. Enter the latest six-digit code and select **Verify code**. Sign in again if the session still shows an unverified address. A verified session can claim a matching entry in union_staff_invites once. The server records the role against the Neon Auth user ID and logs activation in the same database statement. Adding an invitation to the database does not send email.
 
-Viewers can read inventory and totals. Agents can also review enquiries and update appointment status. Admins can edit inventory, assign or revoke access by Neon Auth user ID, review recent activity and replace or restore gallery photos. Gallery changes appear after reload and leave brochures and 360° views unchanged. Appointment times use Dubai time. Treat exported CSV files containing customer details as private.
+Viewers can read inventory and totals. Agents can also review enquiries and update appointment status. Admins can edit inventory, assign or revoke access by Neon Auth user ID, review recent activity and replace or restore gallery photos and panoramas separately. Media changes appear after reload. The static brochures retain their original artwork. Appointment times use Dubai time. Treat exported CSV files containing customer details as private.
+
+Use **Media → 360°** slots for equirectangular images with a 2:1 aspect ratio. Aim for 6144 × 3072 WebP under 4 MB. The minimum width is 4096 and the stored WebP must fit 2.2 MB. Center the intended opening angle in the source. Gallery photos are independent perspective images. The built-in 1774 × 887 concept panoramas have substantially less detail per viewing angle.
 
 ## Exterior and interiors
 

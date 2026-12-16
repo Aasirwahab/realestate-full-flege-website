@@ -348,10 +348,10 @@ export default function StaffWorkspace(){
           </table></div>}
       </>}
       {admin&&tab==='Media'&&<div className="staffCard">
-        <h2>Gallery images</h2><p>Choose an amenity or a residence photo. Publishing changes the public gallery on reload. Brochures and panoramas stay unchanged.</p>
+        <h2>Gallery and 360° views</h2><p>Choose a photo or a 360° panorama. Changes appear on reload. Additional bedrooms and bathrooms share the primary views for their layout.</p>
         <select aria-label="Image slot" value={path} onChange={e=>{pick(e.target.value);file(null);say('')}}>{assets.map(a=><option value={a.path} key={a.path}>{a.label}</option>)}</select>
         <img className="mediaPreview" src={src(path)} alt="Current gallery image"/>
-        <label>Landscape JPEG, PNG or WebP · 600 px minimum width · 4 MB maximum<input key={path+String(data.media[path])} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>file(e.target.files?.[0]||null)}/></label>
+        <label>{path.startsWith('/views/')?'360° equirectangular · 2:1 · 4096 × 2048 to 6144 × 3072 recommended':'Landscape photo · 600 px minimum width'} · JPEG, PNG or WebP · 4 MB maximum<input key={path+String(data.media[path])} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>file(e.target.files?.[0]||null)}/></label>
         <div className="tools"><button className="primary" disabled={!upload||busy} onClick={()=>{if(upload&&window.confirm('Replace this gallery image?'))change({action:'media',path,file:upload})}}>Publish image</button>
         {data.media[path]&&<button className="secondary" disabled={busy} onClick={()=>{if(window.confirm('Restore the original image?'))change({action:'restore',path})}}>Restore original</button>}</div>
       </div>}

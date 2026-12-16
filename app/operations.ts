@@ -38,7 +38,10 @@ const photos=(Object.keys(layouts) as Layout[]).flatMap(key=>{
 })
 export const assets=[...['pool','gym','spa','lounge','cinema'].map((key,i)=>({
   path:'/tour/'+key+'.webp',label:['Infinity pool','Fitness studio','Spa','Residents’ lounge','Private cinema'][i]
-})),...photos]
+})),...photos,...(Object.keys(layouts) as Layout[]).flatMap(key=>{
+  const unit=details(key)
+  return unit.panoramas.slice(0,3).map((path,i)=>({path,label:'360° · '+unit.name+' · '+unit.rooms[i]}))
+}),{path:'/views/pool.webp',label:'360° · Infinity pool'}]
 export function countLeads(leads:Lead[]){
   return {total:leads.length,pending:leads.filter(x=>x.status==='Requested').length,
     tours:leads.filter(x=>x.visit_at).length,confirmed:leads.filter(x=>x.status==='Confirmed').length,

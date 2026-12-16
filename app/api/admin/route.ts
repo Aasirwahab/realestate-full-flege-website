@@ -38,8 +38,13 @@ async function handle(request:Request){
           const source=sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:26000000})
           const meta=await source.metadata()
           if(!['png','jpeg','webp'].includes(meta.format)||meta.width<600||meta.width<=meta.height)return invalid()
-          image=await source.rotate().resize({width:1920,withoutEnlargement:true}).webp({quality:90}).toBuffer()
-          if(image.length>2200000)return invalid()
+          const sphere=path.startsWith('/views/')
+          if(sphere&&(meta.width<4096||meta.width!==2*meta.height||(meta.orientation??1)>4))
+            return fail(400,'Use a 2:1 equirectangular panorama at least 4096 × 2048.')
+          const prepared=source.rotate().resize({width:sphere?6144:3840,withoutEnlargement:true})
+          image=await prepared.clone().webp({quality:93,smartSubsample:true}).toBuffer()
+          if(image.length>2200000)image=await prepared.clone().webp({quality:85,smartSubsample:true}).toBuffer()
+          if(image.length>2200000)return fail(400,'Image exceeds the storage limit. Try a smaller WebP file.')
         }catch{return invalid()}
         change=sql`WITH changed AS (
           INSERT INTO union_media(path,content) VALUES (${path},decode(${image.toString('base64')},'base64'))

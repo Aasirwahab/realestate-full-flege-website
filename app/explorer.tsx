@@ -2,6 +2,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronUp,ChevronDown,ChevronLeft,ChevronRight,Layers,Images,Maximize,Minimize,Menu,X,Plus,MapPin} from 'lucide-react'
 import {gsap} from 'gsap'
+import RoomStrip from './room-strip'
 import Account, {authClient} from './account'
 import {details,number,type Residence} from './inventory'
 import Residences from './residences'
@@ -140,7 +141,8 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
   return <main className={view} data-ar={ar}>
     <Intro/>
     {orbit&&<Orbit home={home} choose={setLevel} close={()=>showOrbit(false)} enter={()=>{showOrbit(false);openPlan(level)}}/>}
-    {panorama!==null && <Panorama src={unit.panoramas[panorama]} title={t(unit.name)} rooms={rooms} index={panorama} switchRoom={setPanorama} close={()=>{if(view==='room')setRoom(panorama);setPanorama(null)}}/>}
+    {panorama!==null && <Panorama src={mediaURL(unit.panoramas[panorama],media)} title={t(unit.name)} level={level} rooms={rooms} index={panorama} switchRoom={setPanorama}
+      photos={()=>{gallery(panorama);setPanorama(null)}} close={()=>{if(view==='room')setRoom(panorama);setPanorama(null)}}/>}
     <header className="flex items-center justify-between">
       <button className="brand flex items-center" aria-label="Union Tower home" onClick={()=>move('tower')}>
         <svg viewBox="0 0 44 48" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 8v21Q3 41 22 46Q41 41 41 29V8M9 5v23Q9 37 22 40Q35 37 35 28V5M15 2v25Q15 32 22 34Q29 32 29 27V2M22 0v28"/></svg>
@@ -219,7 +221,7 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
     </div>}
     <footer className="flex items-center justify-between">
       {view==='tower'?<button onClick={()=>gallery(0)}><Images/> {t('Gallery')}</button>:<button onClick={back}><ArrowLeft/> {t(view==='room' && origin==='plan'?'Back to floor plan':'Back to tower')}</button>}
-      {view==='room' && <div className="slide"><button aria-label="Previous image" onClick={()=>slide(-1)}><ChevronLeft/></button><div aria-live="polite"><h3>{rooms[room]}</h3><div className="progress">{rooms.map((name,i)=><button key={name} aria-label={'Show '+name} aria-current={i===room} onClick={()=>gallery(i,Math.sign(i-room))}/>)}</div></div><button aria-label="Next image" onClick={()=>slide(1)}><ChevronRight/></button></div>}
+      {view==='room' && <RoomStrip rooms={rooms} index={room} title={t(unit.name)} level={level} select={n=>gallery(n,Math.sign(n-room))}/>}
       <button className="fullscreen" aria-label="Toggle fullscreen" onClick={()=>full?document.exitFullscreen():document.documentElement.requestFullscreen?.()}>{full?<Minimize/>:<Maximize/>}</button>
     </footer>
     <dialog ref={dialog} aria-label={panel||undefined} onCancel={()=>show(null)} onClick={e=>{if(e.target===dialog.current)show(null)}}>

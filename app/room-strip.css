@@ -1,0 +1,70 @@
+.room .interior:after,.panorama:before{background:linear-gradient(180deg,rgba(15,15,19,.56),rgba(15,15,19,.04) 18%,transparent 35%,transparent 67%,rgba(13,14,17,.07) 76%,rgba(13,14,17,.73) 100%)}
+.room,.panorama{--edge:clamp(22px,3vw,64px);--baseline:max(4.2dvh,env(safe-area-inset-bottom))}
+.room header{left:var(--edge);right:var(--edge);top:3.2dvh;text-shadow:0 1px 7px #18140f88}
+.room header .cream,.room footer>button:first-child,.roomChooser button,.room .inRoom,.panorama .photoMode,.panorama .walkToggle{border-radius:2px;font-size:12px;letter-spacing:.08em;font-weight:600;text-transform:uppercase}
+.room footer{left:var(--edge);right:var(--edge);bottom:var(--baseline);gap:24px}
+.room footer>button:first-child,.roomChooser button,.room .inRoom,.panorama .photoMode,.panorama .walkToggle{padding:0 18px;min-height:48px;white-space:nowrap;background:rgba(11,16,22,.79);color:#fffaf1;border:1px solid #ffffff14;backdrop-filter:blur(10px)}
+.roomStrip,.roomChooser,.roomTrack{display:flex;align-items:center;min-width:0;gap:8px}
+.roomStrip{flex:1;justify-content:space-between;pointer-events:auto;gap:22px}
+.roomCaption{flex:none;text-shadow:0 1px 14px #0008}
+.roomCaption small{color:var(--gold);font-size:12px;letter-spacing:.15em;text-transform:uppercase}
+.roomCaption h3{font:500 clamp(29px,2.25vw,46px)/1.05 'Cormorant Garamond',serif;margin:3px 0 0;letter-spacing:-.02em}
+.roomTrack{overflow-x:auto;scrollbar-width:none;position:relative;touch-action:pan-x;max-width:49vw}
+.roomTrack button{flex:none}
+.roomChooser button[aria-current=true],.roomChooser button:hover,.room .inRoom:hover,.room footer>button:first-child:hover,.panorama .walkToggle[aria-pressed=true],.panorama .photoMode:hover{background:var(--paper);color:var(--ink)}
+.roomChooser>button{padding:0 9px;flex:none}
+.roomChooser button:focus-visible{outline-offset:-3px}
+.room .inRoom{left:var(--edge);top:calc(3.2dvh + 74px);border-radius:2px;min-height:40px}
+.room .locator{right:var(--edge);bottom:calc(var(--baseline) + 86px);border-radius:4px;background:#101820ab}
+.room .mapToggle{font-size:12px;padding:10px 14px}
+.room .fullscreen{position:static;flex:none}
+dialog.panorama{margin:0;inset:0;width:100%;height:100dvh;max-width:100%;max-height:100dvh;touch-action:none}
+.panorama canvas{touch-action:none}
+.panorama .roomStrip{position:absolute;z-index:2;bottom:var(--baseline);left:var(--edge);right:var(--edge)}
+.panorama .roomTrack{max-width:61vw}
+.panoHead{position:absolute;top:var(--baseline);left:var(--edge);right:var(--edge);display:flex;gap:9px;align-items:center;z-index:3}
+.panoHead .close{position:static;margin-inline-start:auto;flex:none}
+.panoHead button{gap:8px}
+.panorama .panoTools{left:auto;right:var(--edge);bottom:calc(var(--baseline) + 80px);transform:none}
+.panorama .panoTools .glass{border-radius:3px;background:#101820b0}
+.panorama .panoTools button{height:34px;width:39px}
+.panorama .panoTools p{font-size:12px}
+@media(max-width:1150px),(max-aspect-ratio:11/10){
+ .room header .cream{font-size:11px;letter-spacing:.02em;white-space:nowrap;padding:0 10px}
+ .room footer>button:first-child{max-width:43vw;white-space:normal}
+ .room .interior:after{background:linear-gradient(#10101999,transparent 22%,transparent 58%,#0c1017d4)}
+ .room,.panorama{--edge:16px;--baseline:max(15px,env(safe-area-inset-bottom))}
+ .room footer{display:grid;grid-template-columns:1fr auto;gap:10px}
+ .room footer>button:first-child{width:max-content;min-height:40px;font-size:10px;padding:0 10px}
+ .room footer>.roomStrip{grid-row:1;grid-column:1/-1}
+ .roomStrip{align-items:stretch;flex-direction:column;gap:14px}
+ .roomChooser,.roomTrack{gap:4px}
+ .roomTrack,.panorama .roomTrack{max-width:none;flex:1}
+ .roomChooser button{font-size:10px;min-height:44px;padding:0 11px}
+ .roomChooser>button{padding:0 5px}
+ .room .locator{right:var(--edge);bottom:var(--baseline)}
+ .room .mapToggle{max-width:46vw;font-size:10px;height:40px;padding:0 10px;gap:5px}
+ .room .locator:has(.miniPlan){bottom:calc(var(--baseline) + 192px)}
+ .room .inRoom{top:80px;min-height:38px;font-size:11px;padding:0 10px}
+ .roomCaption small{font-size:10px}
+ .panorama .panoTools{bottom:calc(var(--baseline) + 122px)}
+ .panorama .photoMode,.panorama .walkToggle{font-size:10px;padding:0 11px;min-height:42px}
+ .room footer .fullscreen{display:none}
+}
+@media(max-width:430px){
+ .room header .cream svg,.panoHead .photoMode svg{display:none}
+ .room .mapToggle{padding:0 8px}
+ .roomTrack button{max-width:160px;white-space:normal}
+ .panoHead{gap:5px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .panorama .panoTools{bottom:auto;top:var(--baseline);right:75px}
+ .panorama .panoTools p{display:none}
+ .panorama .panoTools button{width:30px}
+ .room .inRoom{top:64px}
+ .room .locator:has(.miniPlan){bottom:60px}
+ .room .miniPlan{width:185px}
+ .roomStrip{gap:5px}
+ .roomCaption h3{font-size:24px}
+}
+
