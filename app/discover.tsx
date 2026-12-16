@@ -1,5 +1,5 @@
 import {useEffect,useState,useRef} from 'react'
-import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Heart} from 'lucide-react'
+import {ArrowUpRight,ChevronLeft,ChevronRight,Download,Heart,Maximize,Minimize} from 'lucide-react'
 import {useLocale} from './locale'
 import type {Saved} from './customer'
 import {details,number,type Residence,type Layout} from './inventory'
@@ -14,8 +14,9 @@ const spaces=[
   ['lounge','Residents’ lounge','Read by the windows or meet friends above the marina.'],
   ['cinema','Private cinema','Settle into a reclining seat for a private screening.']
 ]
-export function Amenities({media}:{media:Media}){
-  const {t,money}=useLocale()
+export function Amenities({media,pool}:{media:Media,pool:()=>void}){
+  const {t,ar}=useLocale()
+  const [expanded,expand]=useState(false)
   const [index,set]=useState(0)
   const start=useRef<number|null>(null)
   const [id,title,copy]=spaces[index]
@@ -28,7 +29,8 @@ export function Amenities({media}:{media:Media}){
     window.addEventListener('keydown',key)
     return ()=>window.removeEventListener('keydown',key)
   },[])
-  return <div className="amenities">
+  return <div className="amenities" data-wide={expanded}>
+    <button className="zoomSpace" aria-label={ar?'تكبير الصورة':'Expand photo'} aria-pressed={expanded} onClick={()=>expand(!expanded)}>{expanded?<Minimize/>:<Maximize/>}</button>
     <img key={id} src={mediaURL('/tour/'+id+'.webp',media)} alt={t(title)}
       onTouchStart={e=>start.current=e.touches[0].clientX}
       onTouchEnd={e=>{if(start.current!==null){const dx=start.current-e.changedTouches[0].clientX;if(Math.abs(dx)>50)step(Math.sign(dx));start.current=null}}}/>
@@ -38,7 +40,8 @@ export function Amenities({media}:{media:Media}){
       <button aria-label="Next amenity" onClick={()=>step(1)}><ChevronRight/></button>
     </div>
     <p>{t(copy)}</p>
-    <div className="thumbs">{spaces.map(([key,label],i)=><button key={key} onClick={()=>set(i)} aria-pressed={index===i} aria-label={t(label)}><img src={mediaURL('/tour/'+key+'.webp',media)} alt=""/></button>)}</div>
+    {id==='pool'&&<button className="poolTour outline" onClick={pool}>{t('360° view')}<ArrowUpRight/></button>}
+    <div className="thumbs">{spaces.map(([key,label],i)=><button key={key} onClick={()=>set(i)} aria-pressed={index===i} aria-label={t(label)}><img src={mediaURL('/tour/'+key+'.webp',media)} alt=""/>{t(label)}</button>)}</div>
   </div>
 }
 
@@ -84,7 +87,7 @@ export function Location(){
       </div>}
     </div>
     <p>{t('Union Tower is a concept. Distances are straight-line estimates from the illustrative pin.')}</p>
-    <div className="places">{places.map((p,i)=><button key={p.name} aria-pressed={index===i} onClick={()=>set(i)}>{t(p.name)}<small>{i?distance(p).replace('km',t('km')):t('Starting point')}</small></button>)}</div>
+    <div className="places">{places.map((p,i)=><button key={p.name} aria-pressed={index===i} onClick={()=>set(i)}><small>{tags[i]}</small>{t(p.name)}<small>{i?distance(p).replace('km',t('km')):t('Starting point')}</small></button>)}</div>
     <a className="link" target="_blank" rel="noopener noreferrer" href={url}>{index?t('Travel distance & directions to')+' '+t(name):t('Open pin in Google Maps')}<ArrowUpRight/></a>
   </div>
 }

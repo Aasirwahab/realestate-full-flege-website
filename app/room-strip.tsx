@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react'
-import {ChevronLeft,ChevronRight} from 'lucide-react'
+import {ChevronDown,ChevronLeft,ChevronRight} from 'lucide-react'
 import {useLocale} from './locale'
 import {number} from './inventory'
 import './room-strip.css'
@@ -19,6 +19,12 @@ export default function RoomStrip({rooms,index,title,level,select}:{rooms:string
     </div>
     <div className="roomChooser">
       <button aria-label={t('Previous room')} onClick={()=>select((index+rooms.length-1)%rooms.length)}><ChevronLeft/></button>
+      <label className="roomSelect">
+        {t('Room tours')} · {index+1} / {rooms.length}<ChevronDown/>
+        <select aria-label={t('Room tours')} value={index} onChange={e=>select(Number(e.target.value))}>
+          {rooms.map((name,n)=><option key={n} value={n}>{name}</option>)}
+        </select>
+      </label>
       <div className="roomTrack" ref={track}>
         {rooms.map((name,n)=><button key={n} aria-current={n===index} onClick={()=>select(n)}>{name}</button>)}
       </div>

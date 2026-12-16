@@ -1,0 +1,239 @@
+/* Tower controls */
+header .music span,.tapFloor{display:none}
+main .close,main .steps button,main .spaceTitle button{width:44px;height:44px}
+main dialog:not(.panorama,.orbitScene){scrollbar-width:thin;scrollbar-color:#ffffff45 var(--ink)}
+main dialog section h2{margin-inline-end:44px}
+main .matches{max-height:none;overflow:visible}
+main dialog:has(.mobileNav){margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(420px,100%);max-width:100%;border-radius:0}
+.mobileNav button{justify-content:flex-start;font-size:16px;padding:16px 0}
+.mobileNav .music{width:100%;margin:0;height:auto;border:0;border-top:1px solid #fff3;border-radius:0;background:none}
+.mobileNav .music[aria-pressed=true]{color:var(--gold)}
+@media(min-width:1101px) and (min-aspect-ratio:11/10){
+ .tower footer .towerGallery{display:none}
+ .tower footer{justify-content:flex-end}
+ nav button{text-shadow:0 1px 5px #07121e}
+}
+@media(max-width:1100px),(max-aspect-ratio:11/10){
+ main header .localeButton,main header .music{display:none}
+ main header .cream{margin-left:auto;height:44px}
+ main header .menu{display:flex;width:44px;height:44px;padding:0;margin:0 0 0 5px}
+ main header .menu svg{width:23px;height:23px}
+}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ .tower header{top:max(10px,env(safe-area-inset-top))}
+ .tower aside{grid-template-columns:auto minmax(0,1fr) auto;padding:10px 12px;column-gap:12px;bottom:max(72px,calc(58px + env(safe-area-inset-bottom)));background:#112331f5}
+ .tower aside>div:first-child{grid-row:1/4;gap:10px}
+ .tower .steps{gap:2px}
+ .tower .residenceName{display:block;font-size:clamp(21px,5.3vw,30px);margin:0;align-self:end}
+ .tower .info{align-self:center;font-size:12px;white-space:normal}
+ .tower .price{margin:0;color:var(--gold);font-size:14px}
+ .tower aside .link{grid-row:1/4;width:96px;border-radius:12px;min-height:58px;height:auto;text-align:center;padding:8px;font-size:13px;background:var(--paper);color:var(--ink)}
+ .tower aside .link svg{display:none}
+ .tower .lighting button{width:44px;height:44px}
+ .tower .lighting{left:6px;top:70px}
+ .tower .picture{height:calc(100dvh - 245px)}
+ .tower .intro,.tower footer{bottom:max(14px,env(safe-area-inset-bottom))}
+ .tower footer button,.tower .outline{min-height:44px}
+ .tapFloor{display:block;position:absolute;bottom:190px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#0a182bc4;padding:6px 14px;border-radius:24px;pointer-events:none}
+ .tower .highlight{box-shadow:0 0 18px #ffce6c99,inset 0 0 8px #ffce6c}
+}
+@media(max-width:410px){
+ .tower aside{padding:8px;column-gap:7px}
+ .tower aside>div:first-child{gap:6px}
+ .tower aside strong{font-size:34px}
+ .tower aside .link{width:78px;font-size:12px}
+ .tower aside .info{font-size:11px}
+ .tower aside .info span{margin:0}
+ .tower aside .price{font-size:13px}
+ .tower .residenceName{font-size:19px}
+}
+@media(max-height:510px) and (orientation:landscape) and (max-width:850px){
+ .tower .picture{height:100%}
+ .tower aside{bottom:18px;width:36%;right:10px;grid-template-columns:auto 1fr;column-gap:8px}
+ .tower aside .residenceName{font-size:22px}
+ .tower aside .steps{gap:0}
+ .tower aside>div:first-child{gap:6px}
+ .tower aside strong{font-size:32px}
+ .tower .info{white-space:normal}
+ .tower aside .link{grid-row:4;grid-column:1/-1;width:100%;min-height:44px;margin-top:6px}
+ .tower .lighting{top:62px}
+ .tapFloor{display:none}
+}
+
+/* Floor plan and room navigation */
+main.room[data-clean=true] :is(header,footer,.locator,.inRoom,.interior:after),
+.panorama[data-quiet=true] :is(.roomStrip,.panoTools,.photoMode){visibility:hidden}
+main.room .interior{cursor:zoom-in}
+main.room[data-clean=true] .interior{cursor:zoom-out}
+main .roomSelect select{color-scheme:dark}
+main .roomRow{padding-block:3px}
+main .roomRow:focus-within,main .roomRow:hover{color:var(--gold)}
+.roomSelect{display:none}
+.planCanvas{flex:none}
+.plan .layout{scrollbar-width:thin;scrollbar-color:#ffffff47 var(--ink)}
+.plan .layout[data-expanded=true]{padding:80px 0;display:block}
+.plan .layout[data-expanded=true] .planCanvas{display:flex;align-items:center;overflow:auto;width:100%;height:100%;touch-action:pan-x pan-y pinch-zoom}
+.plan .layout[data-expanded=true] .model{width:max(720px,94vw,116dvh);margin:auto;flex:none}
+.plan .dot:before{content:'';position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:44px;height:44px}
+.plan .dot:is(:hover,:focus-visible){background:var(--gold);color:var(--ink)}
+.plan .expandPlan{border:1px solid #ffffff55;border-radius:26px;padding:0 16px;min-height:44px}
+.plan .roomRow button,.propertyTools button,.propertyTools a{min-height:44px}
+.propertyTools{border-block:1px solid #ffffff32;margin-top:10px}
+.propertyTools summary{cursor:pointer;color:var(--gold);padding:15px 0;font-weight:600}
+main .panorama .panoTools button{height:44px;width:44px}
+main .panorama .panoTools .glass{border-radius:24px;background:#0c1925da}
+main .roomChooser>button{min-width:44px}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ .plan .planCanvas{width:min(100%,55dvh)}
+ .plan .model{width:100%}
+ .plan footer{justify-content:space-between;gap:6px;padding-block:8px max(8px,env(safe-area-inset-bottom))}
+ .plan footer button{font-size:13px;gap:6px}
+ .plan .layout{padding-top:84px}
+ .plan article{width:90%}
+}
+@media(max-width:760px),(max-height:510px) and (orientation:landscape){
+ main .roomTrack{display:none}
+ .roomSelect{display:flex;position:relative;align-items:center;justify-content:center;gap:10px;flex:1;margin:0;min-height:44px;background:#11212be6;border:1px solid #ffffff42;border-radius:24px;font-size:14px;pointer-events:auto}
+ .roomSelect select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+ .roomSelect:focus-within{outline:2px solid var(--gold)}
+ main .roomChooser{gap:10px}
+ main .roomChooser>button{border-radius:50%;background:#11212be6;border-color:#ffffff42}
+ main .roomCaption small{font-size:12px}
+ main.room .mapToggle,main.room footer>button:first-child,main.room .inRoom,main .panorama .panoHead button{min-height:44px;font-size:12px;letter-spacing:0;text-transform:none}
+ main.room .mapToggle{max-width:44vw;height:auto;padding:5px 8px}
+ main.room footer{pointer-events:none}
+ main.room .roomStrip{pointer-events:auto}
+ main.room header .cream{border-radius:24px;font-size:12px;text-transform:none;letter-spacing:0}
+ main .panorama .panoTools{bottom:calc(var(--baseline) + 136px)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ main .panorama .panoTools{top:var(--baseline);bottom:auto}
+ main .roomStrip{flex-direction:row;align-items:center}
+ main .roomChooser{flex:1;max-width:330px}
+ main.room header{top:6px}
+ main.room .inRoom{top:58px}
+}
+
+/* Tablet and landscape adjustments */
+@media(min-width:600px) and (max-aspect-ratio:11/10){
+ .tower aside{column-gap:24px;padding-inline:20px}
+ .tower aside>div:first-child{gap:22px}
+ .tower aside strong{font-size:56px}
+ .tower aside .link{width:auto;gap:12px;font-size:15px;padding:0 20px;border-radius:32px;min-height:48px}
+ .tower aside .link svg{display:block}
+ .tower .info{font-size:15px}
+ .tower .price{font-size:18px}
+ .tower .lighting{left:var(--pad);top:94px;align-items:stretch;border-radius:18px}
+ .tower .lighting button{width:auto;justify-content:flex-start;padding:0 12px}
+ .tower .lighting span{display:inline}
+ .plan article{width:min(84%,740px);font-size:16px}
+ .plan article h2{font-size:44px}
+ .plan .roomRow button{font-size:15px}
+ main .roomCaption h3{font-size:34px}
+}
+@media(min-width:851px) and (max-width:1150px) and (min-aspect-ratio:11/10){
+ .plan article{width:35vw}
+ .plan .model{width:56vw}
+ .tower aside{width:28vw;left:67.8%}
+ .tower aside .residenceName{font-size:29px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .tower .tapFloor{display:none}
+ .tower .lighting{flex-direction:row;top:60px;left:12px;bottom:auto;transform:none}
+ .tower .lighting button{width:40px;height:40px}
+ .tower .lighting span{display:none}
+ .tower .intro{left:18px}
+ .tower .intro h1,.tower .intro .eyebrow{display:none}
+ .plan .layout[data-expanded=false]{display:grid;grid-template-columns:52% 48%;align-items:start;padding:72px 0 66px;overflow:hidden}
+ .plan .layout[data-expanded=false] .planCanvas{width:100%;align-self:center}
+ .plan .layout[data-expanded=false] .model{width:min(100%,calc(150dvh - 206px));margin:auto}
+ .plan .layout[data-expanded=false] article{width:100%;height:calc(100dvh - 138px);overflow:auto;padding:6px 16px}
+ .plan article h2{font-size:30px;margin:6px 0}
+ .plan header{top:8px;bottom:auto;padding-block:0}
+ .plan footer{bottom:6px}
+}
+
+/* Browse and compare */
+main dialog:has(.filters){width:min(960px,94vw);overflow:auto;scroll-padding-top:130px}
+main dialog:has(.filters) section{padding:20px 24px 0}
+main .filters{position:sticky;top:0;z-index:2;background:var(--ink);padding:10px 0;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:8px;box-shadow:0 1px #ffffff25}
+main .filters select{font-size:14px;min-height:44px;padding:8px 5px}
+main .filters label{font-size:13px;min-height:44px}
+main .filters input{width:18px;height:18px}
+main .matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:6px 0 18px}
+main .listing{position:relative;border:1px solid #ffffff25;border-radius:14px;overflow:hidden;background:#142835}
+main .listing .save{position:absolute;top:8px;right:8px;background:#0d1924cb;min-width:44px;border-radius:50%}
+main .listing .result{grid-template-columns:1fr auto;padding:0 0 16px;gap:12px;font-size:14px}
+main .result img{display:block;width:100%;height:clamp(130px,20dvh,200px);grid-column:1/-1;object-fit:cover}
+main .result svg{display:none}
+main .result div:first-of-type{padding-inline-start:12px}
+main .result div:last-of-type{padding-inline-end:12px}
+main .result small{font-size:13px}
+main .result small[data-available=true]{color:#a2e3c3}
+main .savedLink{position:sticky;bottom:0;z-index:2;background:var(--ink);padding:16px 0 max(16px,env(safe-area-inset-bottom))}
+main .comparison .save,main .picks button{min-height:44px;min-width:44px}
+main .comparison p{font-size:14px}
+main .comparison>div{scroll-snap-align:start}
+@media(max-width:790px){
+ main .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ main .filters label{grid-column:span 2}
+ main .filters button{font-size:13px}
+ main .listing .result{gap:10px;font-size:13px}
+ main .listing small{font-size:12px}
+}
+@media(max-width:680px){
+ main dialog:has(.filters){width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0}
+ main dialog:has(.filters) section{padding:14px 16px 0}
+ main .matches{grid-template-columns:1fr}
+ main .filters select{font-size:13px}
+ main .comparison>div{min-width:0;flex:0 0 calc(50% - 4px)}
+ main .comparison .link,main .comparison .pdfLink{font-size:12px;min-height:44px}
+ main .comparison p{font-size:12px}
+ main .comparison h3{font-size:20px}
+}
+main dialog:has(.filters) .close{position:sticky;float:inline-end;inset-inline:auto;top:10px;background:var(--ink);z-index:4}
+main dialog:has(.filters) section h2{position:sticky;top:0;z-index:3;margin:0;padding:12px 0;font-size:34px;background:var(--ink)}
+main .filters{top:58px}
+main dialog:has(.filters){scroll-padding-top:190px}
+@media(max-width:480px){
+ main .filters{grid-template-columns:1fr 1fr;gap:6px}
+ main .filters label{grid-column:auto;justify-content:center}
+ main .filters button{grid-column:1/-1;justify-self:start;min-height:44px}
+ main .filters{padding-bottom:0}
+}
+@media(max-height:550px){
+ main dialog:has(.filters) section h2,main .filters{position:static}
+}
+
+/* Amenities, location and enquiries */
+.amenities{position:relative}
+.amenities .zoomSpace{position:absolute;inset-inline-end:12px;top:12px;width:44px;height:44px;background:#0b182ae0;border-radius:50%}
+main .amenities .poolTour{margin:0 auto 16px;height:44px}
+main .thumbs{align-items:stretch;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;scrollbar-color:#fff4 transparent}
+main .thumbs button{flex:1 0 88px;flex-direction:column;justify-content:flex-start;gap:6px;padding-bottom:6px;font-size:13px}
+main .thumbs button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+main dialog:has(.amenities[data-wide=true]){width:100vw;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;background:#07131e}
+main dialog:has(.amenities[data-wide=true]) section{padding:0}
+main dialog:has(.amenities[data-wide=true]) .close{z-index:2;background:#0b182ae0}
+main dialog:has(.amenities[data-wide=true]) h2,.amenities[data-wide=true] :is(.thumbs,p,.poolTour){display:none}
+main .amenities[data-wide=true]>img{height:100dvh;object-fit:contain}
+.amenities[data-wide=true] .zoomSpace{inset-inline-end:auto;inset-inline-start:16px;top:18px}
+.amenities[data-wide=true] .spaceTitle{position:absolute;bottom:16px;left:5%;right:5%;background:#08121ebe;border-radius:30px;justify-content:space-between}
+.amenities[data-wide=true] h3{margin:10px auto}
+main .districtHead button{min-height:44px;font-size:13px}
+main .places button{font-size:14px}
+.places small:first-child{opacity:.8}
+main .location .link{justify-content:space-between;font-size:15px}
+.requestHome{display:flex;gap:14px;align-items:center;margin:0 0 12px}
+.requestHome img{width:92px;height:68px;object-fit:cover;border-radius:9px}
+.requestHome h3{font-size:26px;margin:5px 0}
+.requestHome small{font-size:13px;color:var(--gold)}
+main dialog:has(.requestHome){max-height:94dvh}
+main dialog :is(input,select):not([type=checkbox]){min-height:44px}
+@media(max-width:600px){
+ main dialog:has(.requestHome) section{padding:18px}
+ main dialog:has(.requestHome) h2{font-size:34px}
+ main dialog:has(.requestHome) :is(input,select){font-size:16px}
+ main .requestHome+form label{margin-top:12px}
+ main dialog .thumbs button{flex-basis:92px}
+}

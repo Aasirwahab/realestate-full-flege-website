@@ -60,7 +60,7 @@ function compose(ctx:AudioContext){
   play()
   return window.setInterval(play,500)
 }
-export function Music(){
+export function useMusic(){
   const engine=useRef<{ctx:AudioContext,timer:number}|null>(null)
   const [playing,setPlaying]=useState(false)
   const [error,setError]=useState(false)
@@ -77,7 +77,12 @@ export function Music(){
       setPlaying(ctx.state==='running')
     }catch{setError(true)}
   }
+  return {playing,error,toggle}
+}
+export function Music({audio}:{audio:ReturnType<typeof useMusic>}){
+  const {playing,error,toggle}=audio
+  const {ar}=useLocale()
   return <button className="music" aria-label={error?'Audio unavailable':'Ambient music'} title={error?'Audio unavailable':playing?'Mute music':'Play music'} aria-pressed={playing} onClick={toggle}>
-    {playing?<Volume2/>:<VolumeX/>}
+    {playing?<Volume2/>:<VolumeX/>}<span>{ar?'الموسيقى':'Ambient music'}</span>
   </button>
 }

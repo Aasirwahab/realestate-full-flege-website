@@ -99,9 +99,31 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
   const modal=useRef<HTMLDialogElement>(null)
   const {t}=useLocale()
   const canvas=useRef<HTMLCanvasElement>(null)
+  const strip=useRef<HTMLDivElement>(null)
+  const wrap=src.startsWith('/rooms/')
   const heading=useRef<HTMLSpanElement>(null)
   const [message,setMessage]=useState('Loading panorama…')
   const [playing,play]=useState(false)
+  const [quiet,setQuiet]=useState(false)
+  useEffect(()=>{
+    const dialog=modal.current!
+    let timer=0
+    function reveal(){
+      clearTimeout(timer)
+      setQuiet(false)
+      if(playing)timer=window.setTimeout(()=>setQuiet(true),3500)
+    }
+    reveal()
+    dialog.addEventListener('pointermove',reveal)
+    dialog.addEventListener('pointerdown',reveal)
+    dialog.addEventListener('keydown',reveal)
+    return ()=>{
+      clearTimeout(timer)
+      dialog.removeEventListener('pointermove',reveal)
+      dialog.removeEventListener('pointerdown',reveal)
+      dialog.removeEventListener('keydown',reveal)
+    }
+  },[playing])
   const [ready,loaded]=useState(-1)
   useEffect(()=>{
     const d=modal.current!
@@ -129,17 +151,37 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
   useEffect(()=>{
     const dialog=modal.current!,screen=canvas.current!
     setMessage('Loading panorama…')
-    screen.hidden=false
+    screen.hidden=wrap
     dialog.style.backgroundImage=''
+    dialog.style.backgroundPosition='center'
+    dialog.style.backgroundSize=''
     loaded(-1)
-    const startYaw=src.startsWith('/api/')||index===rooms.length-1||index===0?0:src.endsWith('/studio-1.webp')?-2.98:index%2?-1.72:-2.02
-    let yaw=startYaw,pitch=-.12,zoom=1,frame=0,disposed=false
+    const startYaw=wrap||src.startsWith('/api/')||index===rooms.length-1||index===0?0:src.endsWith('/studio-1.webp')?-2.98:index%2?-1.72:-2.02
+    const startPitch=wrap?0:-.12
+    let yaw=startYaw,pitch=startPitch,zoom=1,frame=0,disposed=false
     let gpu:ReturnType<typeof renderer>=null
     const photo=new Image()
+    // The gallery occupies the middle half of each horizontal loop.
+    function loopWidth(){
+      return Math.max(2*dialog.clientWidth,dialog.clientHeight*photo.naturalWidth/photo.naturalHeight)*zoom
+    }
     function draw(){
+      if(!photo.naturalWidth)return
       const degrees=(Math.round((yaw-startYaw)*180/Math.PI)%360+360)%360
       if(heading.current)heading.current.textContent=degrees+'°'
-      if(gpu)gpu.draw(yaw,pitch,zoom)
+      if(wrap){
+        const width=loopWidth(),radius=width/(2*Math.PI)
+        const height=width*photo.naturalHeight/photo.naturalWidth
+        const limit=Math.max(0,(height-dialog.clientHeight)/(2*radius))
+        pitch=Math.max(-limit,Math.min(limit,pitch))
+        // Translate a tiled layer so each frame can reuse decoded pixels.
+        const layer=strip.current!
+        const turn=yaw/(2*Math.PI)
+        layer.style.width=2*width+'px'
+        layer.style.height=height+'px'
+        layer.style.transform=`translate3d(${-width*(1+turn-Math.round(turn))}px,${pitch*radius-height/2}px,0)`
+      }
+      else if(gpu)gpu.draw(yaw,pitch,zoom)
       else{
         const h=Math.max(innerHeight*1.6,innerWidth*1.45)*zoom
         const offset=Math.sign(pitch)*Math.min(Math.abs(pitch)*h/Math.PI,(h-innerHeight)/2)
@@ -148,32 +190,30 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
       }
     }
     function change(x:number,y=0,factor=1){
-      if(factor===0){yaw=startYaw;pitch=-.12;zoom=1}
+      if(factor===0){yaw=startYaw;pitch=startPitch;zoom=1}
       else{
         yaw=(yaw+x)%(2*Math.PI)
         pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+y))
-        zoom=Math.min(photo.naturalWidth>=4096?2:1.4,Math.max(.9,zoom*factor))
+        zoom=Math.min(photo.naturalWidth>=4096?2:1.4,Math.max(1,zoom*factor))
       }
       cancelAnimationFrame(frame)
-      frame=requestAnimationFrame(draw)
+      if(wrap)draw()
+      else frame=requestAnimationFrame(draw)
     }
     adjust.current=change
     photo.onload=()=>{
       if(disposed)return
-      gpu=renderer(screen,photo)
-      if(!gpu){screen.hidden=true;dialog.style.backgroundImage='url('+src+')'}
+      if(!wrap)gpu=renderer(screen,photo)
+      if(!wrap&&!gpu){screen.hidden=true;dialog.style.backgroundImage='url('+src+')'}
       draw()
       loaded(index)
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const layer=gpu?screen:dialog
-        layer.animate([{filter:'brightness(.45)'},{filter:'brightness(1)'}],{duration:650,easing:'ease-out'})
-      }
       setMessage('Drag to look around')
     }
     photo.onerror=()=>{if(!disposed){play(false);setMessage('Panorama unavailable')}}
     photo.src=src
     function resize(){change(0)}
     function key(e:KeyboardEvent){
+      if(e.target instanceof HTMLSelectElement)return
       if(e.key.startsWith('Arrow'))play(false)
       if(e.key==='ArrowRight')change(.22)
       if(e.key==='ArrowLeft')change(-.22)
@@ -197,14 +237,14 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
         const after=Math.hypot(other.x-e.clientX,other.y-e.clientY)
         if(before>0&&after>0)change(0,0,after/before)
       }else{
-        const ratio=1/(Math.max(.45*innerWidth,.55*innerHeight)*zoom)
+        const ratio=wrap&&photo.naturalWidth?2*Math.PI/loopWidth():1/(Math.max(.45*innerWidth,.55*innerHeight)*zoom)
         change((point.x-e.clientX)*ratio,(e.clientY-point.y)*ratio)
       }
       point.x=e.clientX;point.y=e.clientY
     }
     const wheel=(e:WheelEvent)=>{e.preventDefault();play(false);change(0,0,Math.exp(-e.deltaY*.001))}
     const observer=new ResizeObserver(resize)
-    observer.observe(screen)
+    observer.observe(dialog)
     dialog.addEventListener('pointerdown',start)
     dialog.addEventListener('pointermove',move)
     dialog.addEventListener('lostpointercapture',end)
@@ -220,9 +260,10 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
       dialog.removeEventListener('keydown',key)
       window.removeEventListener('resize',resize)
     }
-  },[src,index,rooms.length])
-  return <dialog ref={modal} className="panorama" aria-label={title+' panoramic view'} onCancel={close}>
+  },[src,wrap,index,rooms.length])
+  return <dialog ref={modal} className="panorama" data-quiet={quiet} aria-label={title+' panoramic view'} onCancel={close}>
     <canvas ref={canvas}/>
+    {wrap&&<div ref={strip} className="panoStrip" style={{backgroundImage:'url('+src+')'}}/>}
     <div className="panoHead">
       <button className="photoMode" onClick={photos}><Images/>{t('Gallery')}</button>
       <button className="walkToggle" disabled={ready!==index} aria-pressed={playing} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}{t(playing?'Pause':'Auto rotate')}</button>
@@ -230,7 +271,7 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
     </div>
     <RoomStrip rooms={rooms} title={title} index={index} level={level} select={n=>{play(false);switchRoom(n)}}/>
     <div className="panoTools">
-      <p><span ref={heading} aria-hidden="true"/> · <span role="status">{t(playing&&ready===index?'Auto rotate':message)}</span></p>
+      <p><span ref={heading} aria-hidden="true"/> · <span role="status">{t(playing&&ready===index?'Auto rotate':message)}</span>{wrap&&<> · {t('AI illustration')}</>}</p>
       <div className="glass" onClick={()=>play(false)}>
         <button aria-label="Look left" onClick={()=>adjust.current(-.45)}><ChevronLeft/></button>
         <button aria-label="Zoom out" onClick={()=>adjust.current(0,0,.8)}><Minus/></button>

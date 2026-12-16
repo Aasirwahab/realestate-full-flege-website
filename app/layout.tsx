@@ -5,6 +5,7 @@ import './style.css'
 import './experience.css'
 import './discover.css'
 import './customer.css'
+import './explore.css'
 import {LocaleProvider} from './locale'
 
 export const metadata = { title: 'Union Tower — Dubai Marina', description: 'Explore Union Tower residences, rooms and rooftop amenities in Dubai Marina.' }

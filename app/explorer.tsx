@@ -5,7 +5,7 @@ import {gsap} from 'gsap'
 import RoomStrip from './room-strip'
 import Account, {authClient} from './account'
 import {details,number,type Residence} from './inventory'
-import Residences from './residences'
+import Residences,{useBrowse} from './residences'
 import {Amenities,Location,Save,Compare,Brochure} from './discover'
 import {useSaved,Schedule} from './customer'
 import {LocaleButton,Preferences,useLocale} from './locale'
@@ -17,12 +17,14 @@ const Advisor=dynamic(()=>import('./advisor'))
 const Proposal=dynamic(()=>import('./proposal'))
 import type {Preferences as Buyer} from './advisor'
 const Orbit=dynamic(()=>import('./orbit'),{ssr:false})
-import {Intro,Lighting,Music,facades,type Facade} from './atmosphere'
+import {Intro,Lighting,Music,useMusic,facades,type Facade} from './atmosphere'
 import {mediaURL,type Media} from './operations'
 
 type View='tower'|'plan'|'room'
 type Panel='Property assistant'|'Investment planner'|'Residences'|'Private tour'|'Floor plan'|'Menu'|'Account'|'Amenities'|'Dubai Marina'|'Saved residences'|'Preferences'|null
 export default function Explorer({homes,connected,media={}}:{homes:Residence[],connected:boolean,media?:Media}){
+  const audio=useMusic()
+  const browse=useBrowse()
   const [level,setLevel]=useState(14)
   const {t,ar,money}=useLocale()
   const [facade,setFacade]=useState<Facade>('Sunset')
@@ -48,10 +50,15 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
   const transition=useRef<{reverse:boolean,direction:number,focus:string}|null>(null)
   const touch=useRef<[number,number]|null>(null)
   const [mapOpen,setMapOpen]=useState(false)
+  const [expanded,setExpanded]=useState(false)
+  const [clean,setClean]=useState(false)
   const home=homes[24-level]
   const unit=details(home.layout)
   const {dots,plan}=unit
-  const photos=unit.photos.map(p=>mediaURL(p,media))
+  const photos=unit.photos.map((p,i)=>media[p]||media[unit.panoramas[i]]
+    ?mediaURL(p,media):p.replace('/tour/','/rooms/'))
+  const tours=unit.panoramas.map((p,i)=>photos[i].startsWith('/rooms/')?photos[i]:mediaURL(p,media))
+  const wrap=photos[room]?.startsWith('/rooms/')
   const rooms=unit.rooms.map(t)
   const whatsapp='https://wa.me/971529508473?text='+encodeURIComponent(ar?'مرحبًا، أود الاستفسار عن '+t(unit.name)+' في الطابق '+level+' من برج يونيون.':'Hello, I would like to enquire about '+unit.name+' on floor '+level+' at Union Tower.')
   const contact=<a className="whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">{t('WhatsApp enquiry')} <ArrowUpRight/></a>
@@ -74,6 +81,8 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
       const point=view==='tower'?[50,(120+(24-targetLevel)*28.05)/941*100+1.49]:dots[n]||[50,50]
       transition.current={reverse:next==='tower'||(view==='room'&&next==='plan'),direction,focus:point.join('% ')+'%'}
     }
+    setExpanded(false)
+    setClean(false)
     setView(next)
     setRoom(n)
     setMapOpen(false)
@@ -85,6 +94,33 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
     show(null);move('room',n,direction)
   }
   function back(){move(view==='room'?origin:'tower')}
+  // Keep browser Back aligned with the major scenes. Room swipes update
+  // the current entry so a visitor can leave the gallery in one step.
+  useEffect(()=>{
+    function restore(event:PopStateEvent){
+      const state=event.state?.towerScene
+      if(!state)return
+      sequence.current?.kill()
+      curtain.current?.replaceChildren()
+      transition.current=null
+      setExpanded(false);setClean(false);setMapOpen(false)
+      setPanel(null);showOrbit(false)
+      setView(state.view);setLevel(state.level);setRoom(state.room)
+      setOrigin(state.origin);setPanorama(state.panorama)
+    }
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
+  useEffect(()=>{
+    const last=history.state?.towerScene
+    const depth=panorama!==null?3:view==='room'?2:view==='plan'?1:0
+    if(last?.depth===0&&depth===0)return
+    const entry={towerScene:{view,level,room,origin,panorama,depth}}
+    if(last&&depth>last.depth){
+      if(last.depth===0)history.replaceState({towerScene:{...last,level}},'')
+      history.pushState(entry,'')
+    }else history.replaceState(entry,'')
+  },[view,level,room,origin,panorama])
   useEffect(()=>{
     if(panel)dialog.current?.showModal()
     else dialog.current?.close()
@@ -95,7 +131,7 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
     const motion=transition.current
     if(!motion||!outgoing)return
     const {reverse,direction,focus}=motion
-    const duration=direction ? 0.65 : 1.15
+    const duration=direction ? 0.32 : 0.55
     const timeline=gsap.timeline({onComplete:()=>{outgoing.remove()}})
     sequence.current=timeline
     timeline.to(outgoing,{transformOrigin:focus,scale:direction ? 1.04 : reverse ? 0.94 : 2.6,
@@ -118,14 +154,15 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
     const sync=()=>setFull(!!document.fullscreenElement)
     const key=(e:KeyboardEvent)=>{
       if(panel||panorama!==null||orbit)return
-      if(e.key==='Escape'){if(mapOpen)setMapOpen(false);else back()}
+      if(e.target instanceof HTMLSelectElement)return
+      if(e.key==='Escape'){if(expanded)setExpanded(false);else if(mapOpen)setMapOpen(false);else back()}
       if(view==='tower' && ['ArrowUp','ArrowDown'].includes(e.key))step(e.key==='ArrowUp'?1:-1)
       if(view==='room' && ['ArrowRight','ArrowLeft'].includes(e.key))slide(e.key==='ArrowRight'?1:-1)
     }
     document.addEventListener('fullscreenchange',sync)
     window.addEventListener('keydown',key)
     return ()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',key)}
-  },[panel,view,origin,room,level,mapOpen,panorama,orbit])
+  },[panel,view,origin,room,level,mapOpen,panorama,orbit,expanded])
   async function submit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault()
     const data=Object.fromEntries(new FormData(e.currentTarget))
@@ -138,10 +175,10 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
   }
   const saved=()=>show('Saved residences')
   const nav=<><button onClick={()=>show('Residences')}>{t('Residences')}</button><button onClick={()=>show('Amenities')}>{t('Amenities')}</button><button onClick={()=>show('Dubai Marina')}>{t('Location')}</button><button onClick={()=>gallery(0)}>{t('Gallery')}</button><button onClick={saved}>{t('Saved')} ({list.saved.length})</button><button onClick={()=>show('Account')}>{t(session?.user?'Account':'Sign in')}</button></>
-  return <main className={view} data-ar={ar}>
+  return <main className={view} data-ar={ar} data-clean={clean} onKeyDown={()=>setClean(false)}>
     <Intro/>
     {orbit&&<Orbit home={home} choose={setLevel} close={()=>showOrbit(false)} enter={()=>{showOrbit(false);openPlan(level)}}/>}
-    {panorama!==null && <Panorama src={mediaURL(unit.panoramas[panorama],media)} title={t(unit.name)} level={level} rooms={rooms} index={panorama} switchRoom={setPanorama}
+    {panorama!==null && <Panorama src={tours[panorama]} title={t(unit.name)} level={level} rooms={rooms} index={panorama} switchRoom={setPanorama}
       photos={()=>{gallery(panorama);setPanorama(null)}} close={()=>{if(view==='room')setRoom(panorama);setPanorama(null)}}/>}
     <header className="flex items-center justify-between">
       <button className="brand flex items-center" aria-label="Union Tower home" onClick={()=>move('tower')}>
@@ -149,7 +186,7 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
         <span>UNION<small>TOWER</small></span>
       </button>
       <nav className="flex">{nav}</nav>
-      <LocaleButton open={()=>show('Preferences')}/><Music/>
+      <LocaleButton open={()=>show('Preferences')}/><Music audio={audio}/>
       <button className="cream" onClick={()=>show('Private tour')}>{t('Book a tour')} <ArrowUpRight/></button>
       <button className="menu" aria-label="Menu" onClick={()=>show('Menu')}><Menu/></button>
     </header>
@@ -173,6 +210,7 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
         <h1>Union<br/>Tower</h1>
         {facade==='Corner'?<button className="outline" onClick={()=>setFacade('Sunset')}><ArrowLeft/> {t('Front view')}</button>:<button className="outline" onClick={()=>show('Residences')}><Layers/> {t('Explore floors')}</button>}
       </div>
+      {facade!=='Corner'&&<div className="tapFloor">{ar?'اضغط على طابق لاستكشافه':'Tap a floor to explore'}</div>}
       <aside>
         <div className="flex justify-between items-center">
           <div><div className="eyebrow">{t('Floor')}</div><strong>{number(level)}</strong></div>
@@ -184,22 +222,29 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
         <button className="link" onClick={()=>openPlan(level)}>{t('View residence')} <ArrowRight/></button>
       </aside>
     </>}
-    {view==='plan' && <div className="layout">
-      <div className="model" style={{backgroundImage:'url('+plan+')'}}>{dots.map(([x,y],i)=><button key={i} className="dot" style={{left:x+'%',top:y+'%'}} aria-label={rooms[i]} onClick={()=>gallery(i)}><Plus/></button>)}</div>
-      <article>
+    {view==='plan' && <div className="layout" data-expanded={expanded}>
+      <div className="planCanvas">
+        <div className="model" style={{backgroundImage:'url('+plan+')'}}>{dots.map(([x,y],i)=><button key={i} className="dot" style={{left:x+'%',top:y+'%'}} aria-label={rooms[i]} title={rooms[i]} onClick={()=>gallery(i)}><Plus/></button>)}</div>
+      </div>
+      <article hidden={expanded}>
         <div className="eyebrow">{t('Floor')} {number(level)} &nbsp; / &nbsp; {t(home.available?'Available':'Reserved')}</div>
         <h2>{t(unit.name)}</h2><p>{t(unit.bedrooms)} &nbsp; · &nbsp; {unit.baths} {t(unit.baths===1?'bath':'baths')} &nbsp; · &nbsp; {unit.areaText.replace('sq ft',t('sq ft'))}</p>
         <div className="planPrice"><h3>{money(home.price)}</h3><Save list={list} level={level}/></div>
-        <div className="planDownloads"><Brochure layout={home.layout}/><button onClick={saved}>{t('Compare saved')}</button></div>
-        <Proposal homes={[home]} media={media}/>
-        <button className="link" onClick={()=>show('Investment planner')}>{t('Investment planner')}<ArrowUpRight/></button>
         <div className="tourLink">{t('Room tours')}</div>
         {rooms.slice(0,-1).map((r,i)=><div className="roomRow" key={r}><button className="link" onClick={()=>gallery(i)}>{r}<ArrowUpRight/></button><button className="orbit" aria-label={'360° '+r} onClick={()=>setPanorama(i)}>360°</button></div>)}
+        <details className="propertyTools">
+          <summary>{ar?'أدوات العقار':'Property tools'}</summary>
+          <div className="planDownloads"><Brochure layout={home.layout}/><button onClick={saved}>{t('Compare saved')}</button></div>
+          <Proposal homes={[home]} media={media}/>
+          <button className="link" onClick={()=>show('Investment planner')}>{t('Investment planner')}<ArrowUpRight/></button>
+          <button className="link" onClick={()=>show('Property assistant')}>{t('Property assistant')}<ArrowUpRight/></button>
+        </details>
         <button className="cream" onClick={()=>show('Floor plan')}>{t('Request floor plan')} <ArrowUpRight/></button>
         {contact}
       </article>
     </div>}
     {view==='room' && <div className="interior" role="img" aria-label={rooms[room]}
+      onClick={()=>{setMapOpen(false);setClean(!clean)}}
       onTouchStart={e=>{touch.current=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null}}
       onTouchEnd={e=>{
         if(!touch.current)return
@@ -208,7 +253,9 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
         const dx=e.changedTouches[0].clientX-x
         if(Math.abs(dx)>48 && Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y)*1.5)slide(dx<0?1:-1)
       }}
-      style={{backgroundImage:'url('+photos[room]+')',backgroundPosition:(room===0?'38%':'50%')+' center'}}/>}
+      style={{backgroundImage:'url('+photos[room]+')',backgroundSize:wrap?'max(200%, 100dvh * var(--aspect)) auto':undefined,
+        backgroundPosition:wrap?'center':(room===0?'38%':'50%')+' center',
+        '--aspect':/\/(duo|pent|trio)-/.test(photos[room])?2920/792:3344/941} as React.CSSProperties}/>}
     </div>
     <div className="curtain" ref={curtain} inert aria-hidden="true"/>
     {view==='tower' && <Lighting view={facade} select={setFacade} orbit={()=>showOrbit(true)}/>}
@@ -220,7 +267,10 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
       <button className="mapToggle" aria-expanded={mapOpen} onClick={()=>setMapOpen(!mapOpen)}><Layers/>{t('Floor')} {number(level)} · {t(unit.name)} {mapOpen?<ChevronDown/>:<ChevronUp/>}</button>
     </div>}
     <footer className="flex items-center justify-between">
-      {view==='tower'?<button onClick={()=>gallery(0)}><Images/> {t('Gallery')}</button>:<button onClick={back}><ArrowLeft/> {t(view==='room' && origin==='plan'?'Back to floor plan':'Back to tower')}</button>}
+      {view==='tower'?<button className="towerGallery" onClick={()=>gallery(0)}><Images/> {t('Gallery')}</button>:<button onClick={back}><ArrowLeft/> {t(view==='room' && origin==='plan'?'Back to floor plan':'Back to tower')}</button>}
+      {view==='plan'&&<button className="expandPlan" aria-pressed={expanded} onClick={()=>setExpanded(!expanded)}>
+        {expanded?<Minimize/>:<Maximize/>}{expanded?(ar?'التفاصيل':'Details'):(ar?'تكبير المخطط':'Expand plan')}
+      </button>}
       {view==='room' && <RoomStrip rooms={rooms} index={room} title={t(unit.name)} level={level} select={n=>gallery(n,Math.sign(n-room))}/>}
       <button className="fullscreen" aria-label="Toggle fullscreen" onClick={()=>full?document.exitFullscreen():document.documentElement.requestFullscreen?.()}>{full?<Minimize/>:<Maximize/>}</button>
     </footer>
@@ -229,10 +279,18 @@ export default function Explorer({homes,connected,media={}}:{homes:Residence[],c
       <h2>{t(panel||'')}</h2>
       {panel==='Residences'&&<div className="flex flex-wrap gap-3 mb-4">{(['Property assistant','Investment planner'] as const).map(name=><button className="link flex-1" key={name} onClick={()=>show(name)}>{t(name)}<ArrowUpRight/></button>)}</div>}
       {panel==='Property assistant'?<Advisor homes={homes} saved={list.saved} openPlan={openPlan} go={show} book={(floor,p)=>{openPlan(floor);show('Private tour');profile(p)}}/>:
-      panel==='Investment planner'?<Planner home={home} homes={homes} saved={list.saved} openPlan={openPlan}/>:panel==='Preferences'?<Preferences/>:panel==='Amenities'?<Amenities media={media}/>:panel==='Dubai Marina'?<Location/>:
+      panel==='Investment planner'?<Planner home={home} homes={homes} saved={list.saved} openPlan={openPlan}/>:panel==='Preferences'?<Preferences/>:panel==='Amenities'?<Amenities media={media} pool={()=>{show(null);setPanorama(rooms.length-1)}}/>:panel==='Dubai Marina'?<Location/>:
       panel==='Saved residences'?<Compare homes={homes} media={media} list={list} openPlan={openPlan} browse={()=>show('Residences')}/>:
-      panel==='Account'?<Account list={list} compare={saved} openPlan={openPlan}/>:panel==='Menu'?<div className="mobileNav">{nav}</div>:panel==='Residences'?<Residences homes={homes} openPlan={openPlan} list={list} compare={saved}/>:panel && <>
-        <p>{t('Union Tower')} · {t('Floor')} {number(level)} · {t(unit.name)}</p>
+      panel==='Account'?<Account list={list} compare={saved} openPlan={openPlan}/>:panel==='Menu'?<div className="mobileNav">
+        <button onClick={()=>{show(null);move('tower')}}>{t('Union Tower')}</button>
+        {nav}
+        <button onClick={()=>show('Preferences')}>{t('Preferences')}</button>
+        <Music audio={audio}/>
+      </div>:panel==='Residences'?<Residences homes={homes} browse={browse} media={media} openPlan={openPlan} list={list} compare={saved}/>:panel && <>
+        <div className="requestHome">
+          <img src={mediaURL(unit.photos[0],media)} alt=""/>
+          <div><small>{t('Union Tower')} · {t('Floor')} {number(level)}</small><h3>{t(unit.name)}</h3></div>
+        </div>
         {status==='Received'?<p role="status">{t('Thank you. Your request has been received.')}</p>:
         <form onSubmit={submit}>
           {panel==='Private tour'&&<Schedule retry={status==='Choose another time.'}/>}

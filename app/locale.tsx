@@ -2,6 +2,7 @@
 import {createContext,useContext,useEffect,useState} from 'react'
 import {Globe} from 'lucide-react'
 const words:Record<string,string>={
+'AI illustration':'تصوّر بالذكاء الاصطناعي',
 'Property assistant':'مساعد العقارات','Exploring':'أستكشف الخيارات','Within 90 days':'خلال ٩٠ يومًا','Within a year':'خلال سنة',
 '3D tower':'برج ثلاثي الأبعاد','3D concept':'نموذج تصوّري','Close':'إغلاق','Drag to rotate · Tap a floor':'اسحب للتدوير · اضغط لاختيار طابق','Floor down':'طابق أدنى','Floor up':'طابق أعلى','Rotate left':'تدوير لليسار','Rotate right':'تدوير لليمين','Pause':'إيقاف مؤقت','Auto rotate':'تدوير تلقائي','Full tower':'البرج بالكامل','Floor close-up':'تقريب الطابق','Previous room':'الغرفة السابقة','Next room':'الغرفة التالية','Guided tour':'جولة تلقائية',
 'Investment planner':'حاسبة الاستثمار','Price':'السعر','Mortgage':'التمويل العقاري','Payment plan':'خطة السداد','Rental yield':'العائد الإيجاري',
