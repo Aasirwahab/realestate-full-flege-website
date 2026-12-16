@@ -87,7 +87,7 @@ Use **Media → 360°** slots for equirectangular images with a 2:1 aspect ratio
 
 Choose **3D tower** (cube icon) to rotate the conceptual exterior. Drag vertically to tilt, select a floor directly or use the arrows, and use the magnifier for a close-up. The highlighted level links to its inventory record and plan. This is a procedural model with an illustrative rooftop and facade, without surveyed sightlines or floor-specific photography.
 
-Inside a 360° room, **Guided tour** moves through the room list every ten seconds. Dragging or choosing a room stops automatic playback. Reduced motion disables automatic camera panning and fades. Each room uses a fixed viewpoint.
+Inside a 360° room, **Auto rotate** turns continuously in place (about 45 seconds per revolution). It starts only on request. Pause and resume keep the current direction. Drag, pinch, scroll or use the camera controls to take over. Choose rooms manually in the room strip. Reduced motion disables the entry fade.
 
 Day, sunset and night share the front elevation and its 24 floor targets. Corner view is a separate illustrative sunset render with different balcony spacing. Select floors there with the up and down buttons or return to the front elevation.
 

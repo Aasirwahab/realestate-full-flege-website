@@ -6,7 +6,19 @@ import RoomStrip from './room-strip'
 // Inverse-project the camera ray into a longitude and latitude on the panorama.
 function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
   const gl=canvas.getContext('webgl2',{alpha:false})
-  if(!gl||image.naturalWidth>gl.getParameter(gl.MAX_TEXTURE_SIZE))return null
+  if(!gl)return null
+  const limit=gl.getParameter(gl.MAX_TEXTURE_SIZE)
+  const maxSide=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)
+  let source:HTMLImageElement|HTMLCanvasElement=image
+  if(image.naturalWidth>limit){
+    source=document.createElement('canvas')
+    source.width=limit
+    source.height=Math.round(limit*image.naturalHeight/image.naturalWidth)
+    const ctx=source.getContext('2d')
+    if(!ctx)return null
+    ctx.imageSmoothingQuality='high'
+    ctx.drawImage(image,0,0,source.width,source.height)
+  }
   const program=gl.createProgram()!
   function shader(type:number,source:string){
     const s=gl!.createShader(type)!
@@ -23,23 +35,41 @@ function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
     }`)
   shader(gl.FRAGMENT_SHADER,`
     precision highp float;
-    uniform sampler2D photo;
+    uniform highp sampler2D photo;
     uniform vec4 camera;
     in vec2 point;
     out vec4 color;
+    // Catmull-Rom interpolation. Combine the two positive inner weights
+    // with hardware linear sampling to reconstruct 4x4 texels in 9 reads.
+    vec3 sampleRoom(vec2 uv){
+      vec2 size=vec2(textureSize(photo,0));
+      vec2 p=uv*size-.5;
+      vec2 base=floor(p)+.5;
+      vec2 f=fract(p);
+      vec2 a=-.5*f*(1.-f)*(1.-f);
+      vec2 d=-.5*f*f*(1.-f);
+      vec2 c=f*(.5+f*(2.-1.5*f));
+      vec2 mid=1.-a-d;
+      vec2 lo=(base-1.)/size;
+      vec2 center=(base+c/mid)/size;
+      vec2 hi=(base+2.)/size;
+      vec3 rgb=vec3(0.);
+      vec3 x=vec3(lo.x,center.x,hi.x);
+      vec3 weight=vec3(a.x,mid.x,d.x);
+      for(int i=0;i<3;i++){
+        rgb+=weight[i]*(a.y*texture(photo,vec2(x[i],lo.y)).rgb+
+          mid.y*texture(photo,vec2(x[i],center.y)).rgb+
+          d.y*texture(photo,vec2(x[i],hi.y)).rgb);
+      }
+      return rgb;
+    }
     void main(){
       vec3 ray=normalize(vec3(point*camera.zw,1.));
       float c=cos(camera.y),s=sin(camera.y);
       ray.yz=mat2(c,-s,s,c)*ray.yz;
       float u=(atan(ray.x,ray.z)+camera.x)/6.2831853+0.5;
       float v=0.5-asin(clamp(ray.y,-1.,1.))/3.14159265;
-      vec2 uv=vec2(u,v);
-      vec2 texel=1./vec2(textureSize(photo,0));
-      vec3 rgb=texture(photo,uv).rgb;
-      vec3 around=(texture(photo,uv+vec2(texel.x,0.)).rgb+texture(photo,uv-vec2(texel.x,0.)).rgb+
-        texture(photo,uv+vec2(0.,texel.y)).rgb+texture(photo,uv-vec2(0.,texel.y)).rgb)*.25;
-      rgb+=clamp(.42*(rgb-around),vec3(-.042),vec3(.042));
-      color=vec4(mix(vec3(dot(rgb,vec3(.2126,.7152,.0722))),rgb,.91)*vec3(.985,1.,1.04),1.);
+      color=vec4(sampleRoom(vec2(u,v)),1.);
     }`)
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
@@ -49,15 +79,15 @@ function renderer(canvas:HTMLCanvasElement,image:HTMLImageElement){
   gl.bindTexture(gl.TEXTURE_2D,texture)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source)
   return {
     draw(yaw:number,pitch:number,zoom:number){
       const width=canvas.clientWidth,height=canvas.clientHeight
-      const scale=Math.min(devicePixelRatio,Math.sqrt(8300000/(width*height)),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)/Math.max(width,height))
+      const scale=Math.min(devicePixelRatio,Math.sqrt(3840*2160/(width*height)),maxSide/Math.max(width,height))
       const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale))
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
       gl.viewport(0,0,w,h)
-      const focal=Math.max(.57*w,.62*h)*zoom
+      const focal=Math.max(.45*w,.55*h)*zoom
       gl.uniform4f(location,yaw,pitch,w/(2*focal),h/(2*focal))
       gl.drawArrays(gl.TRIANGLES,0,3)
     },
@@ -69,6 +99,7 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
   const modal=useRef<HTMLDialogElement>(null)
   const {t}=useLocale()
   const canvas=useRef<HTMLCanvasElement>(null)
+  const heading=useRef<HTMLSpanElement>(null)
   const [message,setMessage]=useState('Loading panorama…')
   const [playing,play]=useState(false)
   const [ready,loaded]=useState(-1)
@@ -79,20 +110,21 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
   },[])
   useEffect(()=>{
     if(!playing||ready!==index)return
-    const next=(index+1)%rooms.length
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
-    let frame=0,elapsed=0,last=performance.now()
+    let frame=0,last=performance.now()
+    function resetClock(){last=performance.now()}
     function tick(now:number){
-      const dt=document.hidden?0:Math.min(100,now-last)
+      const dt=document.hidden?0:Math.max(0,Math.min(250,now-last))
       last=now
-      elapsed+=dt
-      if(elapsed>=10000){switchRoom(next);return}
-      if(!reduce&&dt)adjust.current(dt*.00014)
+      if(dt)adjust.current(dt*2*Math.PI/45000)
       frame=requestAnimationFrame(tick)
     }
+    document.addEventListener('visibilitychange',resetClock)
     frame=requestAnimationFrame(tick)
-    return ()=>cancelAnimationFrame(frame)
-  },[playing,ready,index,rooms.length,switchRoom])
+    return ()=>{
+      document.removeEventListener('visibilitychange',resetClock)
+      cancelAnimationFrame(frame)
+    }
+  },[playing,ready,index])
   const adjust=useRef((x:number,y=0,factor=1)=>{})
   useEffect(()=>{
     const dialog=modal.current!,screen=canvas.current!
@@ -105,19 +137,22 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
     let gpu:ReturnType<typeof renderer>=null
     const photo=new Image()
     function draw(){
+      const degrees=(Math.round((yaw-startYaw)*180/Math.PI)%360+360)%360
+      if(heading.current)heading.current.textContent=degrees+'°'
       if(gpu)gpu.draw(yaw,pitch,zoom)
       else{
-        const h=Math.max(innerHeight*1.6,innerWidth)*zoom
+        const h=Math.max(innerHeight*1.6,innerWidth*1.45)*zoom
+        const offset=Math.sign(pitch)*Math.min(Math.abs(pitch)*h/Math.PI,(h-innerHeight)/2)
         dialog.style.backgroundSize=2*h+'px '+h+'px'
-        dialog.style.backgroundPosition='calc(50% - '+yaw*h/Math.PI+'px) calc(50% + '+pitch*h/Math.PI+'px)'
+        dialog.style.backgroundPosition='calc(50% - '+yaw*h/Math.PI+'px) calc(50% + '+offset+'px)'
       }
     }
     function change(x:number,y=0,factor=1){
       if(factor===0){yaw=startYaw;pitch=-.12;zoom=1}
       else{
-        yaw+=x/zoom
-        pitch=Math.max(-.55,Math.min(.55,pitch+y/zoom))
-        zoom=Math.min(1.8,Math.max(.85,zoom*factor))
+        yaw=(yaw+x)%(2*Math.PI)
+        pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+y))
+        zoom=Math.min(photo.naturalWidth>=4096?2:1.4,Math.max(.9,zoom*factor))
       }
       cancelAnimationFrame(frame)
       frame=requestAnimationFrame(draw)
@@ -145,23 +180,34 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
       if(e.key==='ArrowUp')change(0,.12)
       if(e.key==='ArrowDown')change(0,-.12)
     }
-    let x=0,y=0
+    const pointers=new Map<number,{x:number,y:number}>()
     function start(e:PointerEvent){
-      if(!e.isPrimary || (e.target as HTMLElement).closest('button,.roomStrip,.panoHead,.panoTools'))return
+      if(e.button!==0||pointers.size>=2||(e.target as HTMLElement).closest('button,.roomStrip,.panoHead,.panoTools'))return
       play(false)
-      dialog.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY
+      dialog.setPointerCapture(e.pointerId)
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     }
+    function end(e:PointerEvent){pointers.delete(e.pointerId)}
     function move(e:PointerEvent){
-      if(!dialog.hasPointerCapture(e.pointerId))return
-      const ratio=2.6/Math.max(innerWidth,innerHeight)
-      change((x-e.clientX)*ratio,(e.clientY-y)*ratio)
-      x=e.clientX;y=e.clientY
+      const point=pointers.get(e.pointerId)
+      if(!point)return
+      const other=Array.from(pointers.values()).find(p=>p!==point)
+      if(other){
+        const before=Math.hypot(other.x-point.x,other.y-point.y)
+        const after=Math.hypot(other.x-e.clientX,other.y-e.clientY)
+        if(before>0&&after>0)change(0,0,after/before)
+      }else{
+        const ratio=1/(Math.max(.45*innerWidth,.55*innerHeight)*zoom)
+        change((point.x-e.clientX)*ratio,(e.clientY-point.y)*ratio)
+      }
+      point.x=e.clientX;point.y=e.clientY
     }
     const wheel=(e:WheelEvent)=>{e.preventDefault();play(false);change(0,0,Math.exp(-e.deltaY*.001))}
     const observer=new ResizeObserver(resize)
     observer.observe(screen)
     dialog.addEventListener('pointerdown',start)
     dialog.addEventListener('pointermove',move)
+    dialog.addEventListener('lostpointercapture',end)
     dialog.addEventListener('wheel',wheel,{passive:false})
     dialog.addEventListener('keydown',key)
     window.addEventListener('resize',resize)
@@ -169,6 +215,7 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
       disposed=true;observer.disconnect();cancelAnimationFrame(frame);gpu?.dispose()
       dialog.removeEventListener('pointerdown',start)
       dialog.removeEventListener('pointermove',move)
+      dialog.removeEventListener('lostpointercapture',end)
       dialog.removeEventListener('wheel',wheel)
       dialog.removeEventListener('keydown',key)
       window.removeEventListener('resize',resize)
@@ -178,12 +225,12 @@ export default function Panorama({src,title,level,photos,close,rooms,index,switc
     <canvas ref={canvas}/>
     <div className="panoHead">
       <button className="photoMode" onClick={photos}><Images/>{t('Gallery')}</button>
-      <button className="walkToggle" disabled={ready!==index} aria-pressed={playing} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}{t(playing?'Pause':'Guided tour')}</button>
+      <button className="walkToggle" disabled={ready!==index} aria-pressed={playing} onClick={()=>play(!playing)}>{playing?<Pause/>:<Play/>}{t(playing?'Pause':'Auto rotate')}</button>
       <button className="close" aria-label="Close panorama" onClick={close}><X/></button>
     </div>
     <RoomStrip rooms={rooms} title={title} index={index} level={level} select={n=>{play(false);switchRoom(n)}}/>
     <div className="panoTools">
-      <p role="status">{index+1} / {rooms.length} · {t(playing&&ready===index?'Guided tour':message)}</p>
+      <p><span ref={heading} aria-hidden="true"/> · <span role="status">{t(playing&&ready===index?'Auto rotate':message)}</span></p>
       <div className="glass" onClick={()=>play(false)}>
         <button aria-label="Look left" onClick={()=>adjust.current(-.45)}><ChevronLeft/></button>
         <button aria-label="Zoom out" onClick={()=>adjust.current(0,0,.8)}><Minus/></button>
