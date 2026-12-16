@@ -1,0 +1,92 @@
+.staff{min-height:100dvh;background:#f5f4ef;color:#18323a;font:500 14px/1.55 Manrope,sans-serif;display:grid;grid-template-columns:220px minmax(0,1fr);--accent:#175746;--rule:#dee2dc}
+.staff :is(p,small){color:#596b6e;overflow-wrap:anywhere}
+.staff h1,.staff h2{margin:0;font:500 52px/1.08 'Cormorant Garamond';letter-spacing:-.04em}
+.staff h2{font-size:32px;margin-bottom:18px}
+.staff button,.staff a{color:var(--accent);font-weight:600;min-height:36px}
+.staff button:hover,.staff a:hover{text-decoration:underline;text-underline-offset:4px}
+.staff :focus-visible{outline:3px solid #cc8b41;outline-offset:2px}
+.staff .primary,.staff .secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:8px;font-size:13px}
+.staff .primary{background:var(--accent);color:white}
+.staff .secondary{background:white;border:1px solid var(--rule)}
+.staff .rail{position:sticky;top:0;height:100dvh;background:#102530;padding:38px 18px;display:flex;flex-direction:column}
+.staff .rail a{color:#fff7e6;display:flex;align-items:center;gap:8px;padding:0 12px}
+.staff .wordmark{font:500 20px 'Cormorant Garamond';letter-spacing:2px;white-space:nowrap}
+.staff .tablist{display:grid;gap:6px;margin-top:64px}
+.staff .reviewAlert{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:#e1eee7;color:#154e40;border-radius:10px;padding:10px 14px;margin:12px 0 18px;font-size:13px}
+.staff .tablist button{padding:13px;color:#ccdadc;justify-content:flex-start;border-radius:8px}
+.staff .tablist button[aria-current=true]{background:#284550;color:#fff6e4}
+.returnSite{margin-top:auto}
+.staff .desk{width:100%;padding:clamp(22px,4vw,72px);max-width:1540px;margin:auto;margin-top:0}
+.kicker{color:#526b6a;font-size:12px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:14px}
+.staffHead,.tools,.controls,.person,.meter>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.staffHead,.person,.meter>div{justify-content:space-between}
+.staff [role=status]{min-height:32px;padding:6px 0;color:#356256}
+.metrics,.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.metrics>div,.staffCard,.scrollTable,.feature{background:white;border:1px solid var(--rule);border-radius:14px;padding:22px;min-width:0}
+.metrics>div{font-size:13px;color:#596b6e}
+.metrics strong{color:#113642;font:600 clamp(20px,2.1vw,36px) Manrope;letter-spacing:-.04em;display:block;margin-top:12px;white-space:nowrap}
+.overview{grid-template-columns:1.4fr 1fr}
+.staffCard+.staffCard{margin-top:20px}
+.meter{margin-top:18px}
+.staff .followForm{margin:16px 0}
+.staff .followForm textarea{width:100%;display:block;border:1px solid var(--rule);border-radius:8px;padding:12px;margin:8px 0 16px}
+.staff .followForm label{display:grid;gap:6px;min-width:0}
+.staff .demand{margin:18px 0}
+.staff .demand .metrics{margin:16px 0}
+.staff .pipeline{display:grid;grid-template-columns:1.2fr 1fr;gap:26px;border-top:1px solid var(--rule);padding-top:22px;margin-top:26px}
+.staff .pipeline h3{font-size:24px;margin-bottom:12px}
+.staff .workCount{display:flex;justify-content:space-between;margin-top:10px}
+@media(max-width:1020px){.staff .pipeline{grid-template-columns:1fr}}
+.staff .demand .metrics>div{padding:12px;font-size:12px;background:#f7f8f5}
+.staff .demand .meter{display:grid;grid-template-columns:minmax(118px,22%) 1fr;gap:18px;align-items:center;margin-top:10px}
+.meter progress{width:100%;height:8px;accent-color:var(--accent);border:none;border-radius:10px;overflow:hidden;background:#e9ebe3}
+.meter progress::-webkit-progress-bar{background:#e9ebe3}
+.meter progress::-webkit-progress-value{background:#27695c}
+.feature{position:relative;overflow:hidden;min-height:300px}
+.feature img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.feature button{position:absolute;bottom:16px;left:16px;right:16px;background:#fff9ed;padding:14px;border-radius:10px}
+.staff .upcoming,.person{border-top:1px solid var(--rule);padding:12px 0;width:100%;justify-content:space-between;overflow-wrap:anywhere;text-align:left}
+.staff input,.staff select{background:white;padding:11px;color:#173441;display:block;border:1px solid #c6d0cb;border-radius:8px;width:100%;margin:6px 0 16px;min-width:0}
+.controls input{flex:1;min-width:190px}
+.controls select{width:auto}
+.scrollTable{overflow:auto;padding:0}
+.staff table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left}
+.staff :is(td,th){padding:12px 18px;border-bottom:1px solid #eceee8}
+.staff th{background:#e9ece5;color:#52675e;font-size:12px}
+.staff td small{display:block}
+.staff em{font:600 12px Manrope;color:#84521b;background:#f7ecd7;padding:5px 10px;border-radius:20px}
+.staff em[data-on=true]{background:#dff3e9;color:#155643}
+.staff dialog{background:#fff;color:inherit;padding:28px;max-width:94vw}
+.staff label{color:#314d51}
+.staff.gate{display:grid;grid-template-columns:1fr;place-items:center;background:linear-gradient(90deg,#0e202ded,#15293633),url(/views/night.webp) center/cover}
+.staff.gate>div{width:min(465px,92vw);background:#fffaf1;padding:36px;border-radius:16px}
+.staff.gate h1{margin:22px 0}
+.staff.gate .primary,.staff.gate .secondary{width:100%;margin-top:10px}
+.staff.gate{padding:16px 0;overflow-y:auto;max-height:100dvh}
+.staff.gate>div{padding:clamp(20px,5vw,36px)}
+.staff.gate form input{display:block;width:100%;padding:10px;margin-top:6px;background:white;border:1px solid #899c98;border-radius:8px;color:#18323a;font:600 24px Manrope,sans-serif;text-align:center;letter-spacing:.3em}
+.staff.gate button:disabled{opacity:.55;cursor:default}
+.mediaPreview{width:100%;max-height:400px;object-fit:contain;background:#102530;border-radius:10px}
+.staff input::file-selector-button{padding:8px 12px;background:#eee;border-radius:6px;margin-right:15px;cursor:pointer}
+@media(max-width:1120px){
+ .metrics{grid-template-columns:1fr 1fr}
+ .staff{grid-template-columns:1fr;display:block}
+ .staff .rail{height:auto;position:relative;padding:16px}
+ .staff .returnSite{position:absolute;right:12px;top:16px}
+ .staff .tablist{display:flex;overflow:auto;margin-top:12px}
+ .staff .tablist button{white-space:nowrap}
+}
+@media(max-width:680px){
+ .overview{grid-template-columns:1fr}
+ .staff .desk{padding:18px 12px}
+ .staff h1{font-size:40px}
+ .metrics{gap:8px}
+ .metrics>div{padding:14px 9px;font-size:12px}
+ .metrics strong{font-size:18px}
+ .staffCard{padding:16px}
+ .controls{gap:4px}
+ .controls input{min-width:140px}
+ .staff .wordmark{font-size:16px}
+ .staff .rail{padding:12px 6px}
+ .staff .returnSite{top:12px;right:4px}
+}

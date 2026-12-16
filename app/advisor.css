@@ -1,0 +1,17 @@
+dialog:has(.advisor){width:min(600px,94vw);max-height:91dvh}
+.advisor form,.suggest,.pickHome,.advisor [role=status]{display:flex;align-items:center;gap:10px}
+.advisor form{margin:14px 0;background:#fff1;border:1px solid #ffffff47;padding:5px;border-radius:30px}
+.advisor form input{border:0;margin:0;min-width:0;font-size:16px}
+.advisor form button{border-radius:50%;background:var(--paper);color:var(--ink);width:40px;height:40px;flex:none}
+.suggest,.advisor [role=status]{flex-wrap:wrap;font-size:13px}
+.suggest button{padding:8px 12px;border:1px solid #fff4;border-radius:30px}
+.advisor [role=status]:not(:empty){margin:14px 0;color:var(--gold)}
+.criteria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.criteria label{font-size:12px;margin:0}
+.criteria select,.criteria input{width:100%;display:block;border:1px solid #fff4;border-radius:8px;padding:9px;background:var(--ink);font-size:14px;margin-top:6px;height:44px}
+.pickHome{justify-content:space-between;border-top:1px solid #fff3;padding:12px 0;margin-top:6px}
+.pickHome button{text-align:start;gap:7px;font-size:13px}
+.pickHome button:last-child{color:var(--gold);flex:none}
+.pickHome img{width:68px}
+.pickHome small{display:block;color:#fffc;margin-top:5px}
+@media(max-width:530px){dialog:has(.advisor) section{padding:18px} dialog:has(.advisor) h2{font-size:30px}.pickHome img{display:none}.suggest button{font-size:11px;padding:7px}.pickHome button{font-size:12px}}

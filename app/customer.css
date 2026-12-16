@@ -1,0 +1,46 @@
+.localeButton{font-size:12px;gap:6px;margin-right:14px;min-height:40px}
+.whatsapp{color:#b1edce;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px 0;font-size:14px}
+.visit{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+.visit select,.prefs select{color-scheme:dark;background:var(--ink);padding:12px;display:block;width:100%;margin-top:7px;border:1px solid #fff5;border-radius:7px}
+.visit input{min-width:0;color-scheme:dark}
+.dashboard h3{margin:12px 0}
+.request{border-top:1px solid #fff4;padding:12px 0;display:grid;justify-items:start;gap:8px}
+.request div{color:var(--gold)}
+.request p{margin:0}
+.visitActions{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:13px}
+.visitActions button,.changeVisit [role=alert] button{min-height:36px;text-decoration:underline;text-underline-offset:4px}
+.visitActions button:last-child{color:var(--paper)}
+.request,.changeVisit,.changeVisit fieldset{width:100%;min-width:0}
+.changeVisit{padding:14px;background:#ffffff09;border-radius:12px}
+.changeVisit [role=alert]{color:#ffceaa;margin-top:12px}
+.plan article{scrollbar-width:thin;scrollbar-color:#fff5 transparent}
+[data-ar=true] :is(nav,.intro .eyebrow,.info,.link,article,dialog:not(.panorama),.mapToggle,.panoTitle,.lighting){direction:rtl}
+[data-ar=true] :is(h2,h3,.eyebrow,nav button,.intro button,.panoTitle){letter-spacing:normal;line-height:1.35}
+[data-ar=true] :is(.price,.planPrice h3,input[type=email],input[type=date],.miniPlan,.model){direction:ltr}
+[data-ar=true] .result{text-align:right}
+[data-ar=true] .result div:last-of-type{text-align:left}
+[data-ar=true] dialog:not(.panorama) .close{left:12px;right:auto}
+[data-ar=true] dialog section h2{margin-right:0;margin-left:40px;font-size:34px}
+[data-ar=true] .panoTitle{left:auto;right:var(--pad)}
+[data-ar=true] .panorama .close{right:auto;left:var(--pad)}
+[data-ar=true] nav{gap:1.4vw}
+@media(max-width:1100px),(max-aspect-ratio:11/10){
+ header .localeButton{margin-left:auto;margin-right:6px}
+ header .music{margin-left:0}
+}
+@media(max-width:500px){
+ .localeButton bdi{display:none}
+ .localeButton{width:32px}
+ .roomRow{gap:8px}
+ .visit{grid-template-columns:1fr}
+ .visit label{margin-top:6px}
+ .plan article .link{padding:11px 0}
+}
+@media(max-width:370px){
+ header .brand{font-size:16px;gap:3px}
+ header .brand svg{width:23px}
+ header .brand small{font-size:7px}
+ header .localeButton{width:24px}
+ header .music{width:30px;height:30px}
+ header .cream{padding:0 8px}
+}

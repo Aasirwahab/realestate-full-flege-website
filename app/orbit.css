@@ -1,0 +1,35 @@
+dialog.orbitScene{width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;border:none;border-radius:0;background:radial-gradient(ellipse at 48% 62%,#526874 0%,#233d50 38%,#0b1927 82%);color:var(--paper);user-select:none}
+.orbitScene canvas{position:absolute;left:0;top:0;width:100%;height:90%;touch-action:none;cursor:grab}
+.orbitScene canvas:active{cursor:grabbing}
+.orbitCaption{position:absolute;left:var(--pad);top:6vh;z-index:1;pointer-events:none;text-shadow:0 1px 8px #0a1a25}
+.orbitCaption small{letter-spacing:.25em;color:var(--gold)}
+.orbitCaption h2{font:500 clamp(32px,4vw,68px) 'Cormorant Garamond'}
+.orbitScene .close{right:var(--pad);top:5vh;z-index:1}
+.orbitInfo{position:absolute;right:var(--pad);top:43%;transform:translateY(-50%);flex-direction:column;padding:20px;border-radius:22px;gap:14px;font-size:13px}
+.orbitFloor{display:flex;gap:10px;align-items:center}
+.orbitFloor strong{font:500 34px 'Cormorant Garamond';white-space:nowrap}
+.orbitScene button:not(.cream){height:42px;width:48px;border-radius:40px}
+.orbitScene .cream{width:100%}
+.orbitDock{position:absolute;left:50%;bottom:max(3vh,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;white-space:nowrap}
+.orbitDock p{margin:0 0 10px;font-size:13px;text-shadow:0 2px 5px #071729}
+.orbitDock button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+@media(max-width:960px),(max-aspect-ratio:6/5){
+ .orbitCaption{top:18px}.orbitScene .close{top:18px}
+ .orbitScene canvas{top:65px;height:calc(100% - 305px)}
+ .orbitDock{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .orbitInfo{bottom:calc(12px + env(safe-area-inset-bottom));top:auto;right:4%;width:92%;transform:none;display:grid;grid-template-columns:auto minmax(0,1fr);padding:10px;gap:6px;font-size:12px}
+ .orbitInfo [aria-live]{text-align:center;text-wrap:balance}
+ .orbitInfo bdi{white-space:nowrap}
+ .orbitFloor{gap:0;justify-content:space-between}.orbitFloor strong{font-size:23px}
+ .orbitInfo .cream{grid-column:1/-1;height:40px}
+ .orbitFloor button:not(.cream){width:32px;height:38px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .orbitScene canvas{top:0;height:100%;width:68%}
+ .orbitInfo,.orbitDock{right:2%;left:auto;transform:none;width:32%;display:flex;flex-direction:column;gap:4px;align-items:center}
+ .orbitInfo{bottom:auto;top:19%;font-size:11px}.orbitDock{bottom:4%}.orbitDock p{font-size:11px;margin:0}
+ .orbitDock button:not(.cream){width:38px;height:34px}
+ .orbitCaption h2{font-size:22px}.orbitCaption small{font-size:9px}
+}
+@media(prefers-reduced-motion:no-preference){.orbitScene[open]{animation:orbitEntry .6s ease-out both}}
+@keyframes orbitEntry{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:none}}
