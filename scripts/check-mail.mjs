@@ -7,7 +7,7 @@ const sql=neon(process.env.DATABASE_URL)
 const migration=readFileSync('notifications.sql','utf8')
 const functionSQL=migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION'),migration.indexOf('CREATE OR REPLACE TRIGGER')).replace('FUNCTION union_queue_mail','FUNCTION pg_temp.union_queue_mail')
 const trigger=migration.slice(migration.indexOf('CREATE OR REPLACE TRIGGER'),migration.indexOf('COMMIT;')).replace('FUNCTION union_queue_mail','FUNCTION pg_temp.union_queue_mail')
-const table=migration.slice(migration.indexOf('CREATE TABLE'),migration.indexOf('CREATE INDEX')).replace('TABLE IF NOT EXISTS','TEMP TABLE')
+const table=migration.slice(migration.indexOf('CREATE TABLE'),migration.indexOf('ALTER TABLE')).replace('TABLE IF NOT EXISTS','TEMP TABLE')
 const schema=[
   sql`CREATE TEMP TABLE union_enquiries(id bigint PRIMARY KEY,status text,visit_at timestamptz) ON COMMIT DROP`,
   sql.query(table.replace(');',' ) ON COMMIT DROP;')),

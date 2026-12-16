@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {ArrowUpRight,CalendarDays,ChartNoAxesCombined,Download,ImageIcon,Inbox,Layers,RefreshCw,Users,Check} from 'lucide-react'
+import {ArrowUpRight,CalendarDays,ChartNoAxesCombined,Download,ImageIcon,Inbox,Layers,RefreshCw,Users,Check,Mail} from 'lucide-react'
 import {authClient} from '../account'
 import {details,formatPrice,layouts,number,type Residence,type Layout} from '../inventory'
 import {allowed,assets,countLeads,mediaURL,roles,states,type Workspace,type Role,type State} from '../operations'
@@ -9,10 +9,11 @@ import {demand} from '../finance'
 import {priority,stages,type Follow,type Lead} from '../operations'
 import {dubaiDate} from '../visits'
 
-const tabs=['Overview','Residences','Enquiries','Appointments','Media','Staff'] as const
-const icons=[ChartNoAxesCombined,Layers,Inbox,CalendarDays,ImageIcon,Users]
+const tabs=['Overview','Residences','Enquiries','Appointments','Media','Staff','Email'] as const
+const icons=[ChartNoAxesCombined,Layers,Inbox,CalendarDays,ImageIcon,Users,Mail]
 type Tab=typeof tabs[number]
 type Change={action:'home',level:number,layout:Layout,price:number,available:boolean,before:Residence}|
+  {action:'retry',id:string}|
   ({action:'follow',id:string}&Follow)|
   {action:'lead',id:string,status:State,before:State,visit:string|null}|{action:'staff',id:string,role:Role|'remove'}|
   {action:'restore',path:string}|{action:'media',path:string,file:File}
@@ -174,6 +175,7 @@ export default function StaffWorkspace(){
 
   function simulate(d:Change){
     const next={...data!}
+    if(d.action==='retry')next.mail=data?.mail?.map(m=>m.id===d.id?{...m,status:'Queued',attempts:0,failure:null}:m)
     if(d.action==='follow')next.leads=leads.map(l=>l.id===d.id?{...l,...d,crm_version:d.crm_version+1}:l)
     if(d.action==='home')next.homes=homes.map(h=>h.level===d.level?{...h,price:d.price,layout:d.layout,available:d.available}:h)
     if(d.action==='lead'){
@@ -330,6 +332,20 @@ export default function StaffWorkspace(){
               <td>{allowed(l).map(status=><button key={status} disabled={busy} onClick={()=>{if(window.confirm('Set request #'+l.id+' to '+status+'?'))change({action:'lead',id:l.id,status,before:l.status,visit:l.visit_at})}}>{status==='Confirmed'?'Approve':status==='Cancelled'?'Cancel':'Complete'}</button>)}</td></tr>)}</tbody>
         </table></div>
         <p>{tab==='Residences'?units.length:requests.length} results · Exports reflect current filters.</p>
+      </>}
+      {admin&&tab==='Email'&&<>
+        <div className="staffCard">
+          <h2>Transactional email</h2>
+          <p>{demo?'Sample records only.':data.mailEnabled?'Brevo is configured. Check the QStash console for scheduled runs.':'Delivery is off. Check Brevo, sender and scheduler settings.'}</p>
+          <p>The latest 100 jobs are shown in Dubai time. Accepted means Brevo received the request. Check Brevo for inbox delivery.</p>
+        </div>
+        {!data.mail?<p role="alert">Email history unavailable. Check the notification schema.</p>:!data.mail.length?
+          <p className="staffCard">No email jobs yet.</p>:
+          <div className="scrollTable"><table><thead><tr><th>Enquiry</th><th>Message</th><th>Accepted or due</th><th>Status</th><th>Attempts</th></tr></thead>
+            <tbody>{data.mail.map(m=><tr key={m.id}><td>#{m.enquiry_id}</td><td>{m.kind}</td>
+              <td>{date(m.sent_at||m.due_at)}</td><td>{m.status}<small>{m.failure||m.provider_id}</small></td><td>{m.attempts}
+              {m.status==='Failed'&&<button disabled={busy} onClick={()=>{if(window.confirm('Check Brevo for a previous acceptance before retrying. Queue this message again?'))change({action:'retry',id:m.id})}}>Retry</button>}</td></tr>)}</tbody>
+          </table></div>}
       </>}
       {admin&&tab==='Media'&&<div className="staffCard">
         <h2>Gallery images</h2><p>Choose an amenity or a residence photo. Publishing changes the public gallery on reload. Brochures and panoramas stay unchanged.</p>

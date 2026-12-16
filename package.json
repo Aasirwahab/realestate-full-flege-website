@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "check:launch": "node scripts/launch.mjs",
+    "schedule:mail": "node scripts/schedule-mail.mjs",
+    "test:mail": "node --experimental-strip-types scripts/test-brevo.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start"

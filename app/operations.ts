@@ -19,6 +19,8 @@ export type Staff={account_id:string,role:Role}
 export type Media=Record<string,string>
 export type Activity={action:string,target:string,created_at:string}
 export type Workspace={
+  mail?:{id:string,enquiry_id:string,kind:string,status:string,due_at:string,sent_at:string|null,attempts:number,failure:string|null,provider_id:string|null}[]
+  mailEnabled?:boolean
   role:Role,me:string,homes:Residence[],leads:Lead[],staff:Staff[],activity:Activity[],media:Media,
   counts:{total:number,pending:number,tours:number,confirmed:number,completed:number}
 }

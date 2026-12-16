@@ -66,6 +66,17 @@ async function handle(request:Request){
             WHERE id=${d.id} AND status=${d.before} AND visit_at IS NOT DISTINCT FROM ${d.visit}::timestamptz RETURNING id)
             INSERT INTO union_activity(actor,action,target) SELECT ${me},${d.status},'Request #'||id FROM changed RETURNING id`
         }else if(!admin)return denied()
+        else if(d.action==='retry'){
+          if(typeof d.id!=='string'||!/^\d{1,18}$/.test(d.id))return invalid()
+          change=sql`WITH changed AS (
+            UPDATE union_mail m SET attempts=0,due_at=now(),failure=NULL
+            FROM union_enquiries e WHERE m.id=${d.id} AND e.id=m.enquiry_id
+            AND m.sent_at IS NULL AND NOT m.obsolete AND m.attempts>=5 AND m.expires_at>now()
+            AND (m.failure IS NOT NULL OR m.due_at<=now()) AND e.status=m.state
+            AND e.visit_at IS NOT DISTINCT FROM m.slot RETURNING m.id
+          ) INSERT INTO union_activity(actor,action,target)
+            SELECT ${me},'Queued email retry','Email #'||id FROM changed RETURNING id`
+        }
         else if(d.action==='home'){
           if(!Number.isInteger(d.level)||d.level<1||d.level>24||!Number.isInteger(d.price)||d.price<1||d.price>2147483647||
             typeof d.available!=='boolean'||typeof d.layout!=='string'||!Object.hasOwn(layouts,d.layout)||
@@ -100,7 +111,15 @@ async function handle(request:Request){
       sql`SELECT account_id,role FROM union_staff WHERE ${admin} ORDER BY role`,
       sql`SELECT action,target,created_at FROM union_activity WHERE ${admin} ORDER BY id DESC LIMIT 30`
     ])
-    return Response.json({role,me,homes,counts:counts[0],media:Object.fromEntries(media.map(m=>[m.path,m.version])),leads,staff,activity},{headers})
+    const mail=admin?await sql`SELECT id::text,enquiry_id::text,kind,due_at,sent_at,attempts,failure,provider_id,
+      CASE WHEN sent_at IS NOT NULL THEN 'Accepted' WHEN obsolete THEN 'Superseded'
+        WHEN expires_at<=now() THEN 'Expired'
+        WHEN attempts>=5 AND (failure IS NOT NULL OR due_at<=now()) THEN 'Failed'
+        WHEN attempts>0 THEN 'Processing' ELSE 'Queued' END AS status
+      FROM union_mail ORDER BY union_mail.id DESC LIMIT 100`.catch(()=>null):undefined
+    const {MAIL_ENABLED,BREVO_API_KEY,STAFF_ALERT_EMAIL,MAIL_FROM,CRON_SECRET,SITE_URL,VERCEL_ENV}=process.env
+    const mailEnabled=admin&&!!(MAIL_ENABLED==='true'&&BREVO_API_KEY&&STAFF_ALERT_EMAIL&&MAIL_FROM&&CRON_SECRET&&CRON_SECRET.length>=32&&SITE_URL?.startsWith('https://')&&VERCEL_ENV!=='preview')
+    return Response.json({role,me,homes,counts:counts[0],media:Object.fromEntries(media.map(m=>[m.path,m.version])),leads,staff,activity,mail,mailEnabled},{headers})
   }catch{return fail(503,'Workspace unavailable. Try again.')}
 }
 export {handle as GET,handle as POST}

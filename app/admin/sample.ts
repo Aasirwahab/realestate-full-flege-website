@@ -10,5 +10,6 @@ export function sample():Workspace{
     visit_at:i%3?new Date(new Date(Date.now()+i*86400000).toISOString().slice(0,10)+'T10:00:00+04:00').toISOString():null
   }))
   return {me:'demo-admin',role:'admin',staff:[{account_id:'demo-admin',role:'admin'}],
+    mail:[{id:'1',enquiry_id:'119',kind:'confirmation',due_at:new Date().toISOString(),sent_at:null,attempts:5,failure:'Sample failure',provider_id:null,status:'Failed'}],
     homes:inventory,media:{},activity:[],leads,counts:countLeads(leads)}
 }

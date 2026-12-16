@@ -1,5 +1,3 @@
 {
-  "crons": [
-    { "path": "/api/notifications", "schedule": "*/5 * * * *" }
-  ]
+  "framework": "nextjs"
 }

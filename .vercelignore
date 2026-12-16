@@ -1,0 +1,11 @@
+.env*
+.playwright-mcp
+.next
+node_modules
+*.tsbuildinfo
+*.log
+.neon
+scripts
+*.sql
+AGENTS.md
+README.md

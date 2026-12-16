@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS union_mail (
   sent_at timestamptz,
   obsolete boolean NOT NULL DEFAULT false
 );
+ALTER TABLE union_mail
+  ADD COLUMN IF NOT EXISTS provider_id text,
+  ADD COLUMN IF NOT EXISTS failure text,
+  ADD COLUMN IF NOT EXISTS delivery_key uuid NOT NULL DEFAULT gen_random_uuid();
 CREATE INDEX IF NOT EXISTS union_mail_due ON union_mail(due_at) WHERE sent_at IS NULL AND NOT obsolete;
 CREATE INDEX IF NOT EXISTS union_mail_request ON union_mail(enquiry_id);
 
